@@ -1,0 +1,35 @@
+keys,en,ar
+GAME_TITLE,FLIPSIDE,فليب سايد
+COLOR_WILD,Wild,جوكر
+COLOR_RED,Red,أحمر
+COLOR_YELLOW,Yellow,أصفر
+COLOR_GREEN,Green,أخضر
+COLOR_BLUE,Blue,أزرق
+COLOR_PINK,Pink,وردي
+COLOR_TEAL,Teal,فيروزي
+COLOR_ORANGE,Orange,برتقالي
+COLOR_PURPLE,Purple,بنفسجي
+CARD_NUMBER,Number,رقم
+CARD_DRAW_ONE,Draw One,اسحب ١
+CARD_REVERSE,Reverse,عكس
+CARD_SKIP,Skip,تخطي
+CARD_FLIP,Flip,قلب
+CARD_WILD,Wild,جوكر
+CARD_WILD_DRAW_TWO,Wild Draw Two,جوكر اسحب ٢
+CARD_DRAW_FIVE,Draw Five,اسحب ٥
+CARD_SKIP_EVERYONE,Skip Everyone,تخطي الجميع
+CARD_WILD_DRAW_COLOR,Wild Draw Color,جوكر اسحب حتى اللون
+SIDE_LIGHT,Light Side,الجانب المضيء
+SIDE_DARK,Dark Side,الجانب المظلم
+CALL_LAST_CARD,LAST CARD!,آخر ورقة!
+ERR_UNKNOWN_ACTION,Unknown action,حركة غير معروفة
+ERR_BAD_PLAYER,Invalid player,لاعب غير صالح
+ERR_WRONG_PHASE,You can't do that now,لا يمكنك فعل ذلك الآن
+ERR_NOT_YOUR_TURN,It's not your turn,ليس دورك
+ERR_CARD_NOT_IN_HAND,That card is not in your hand,هذه الورقة ليست في يدك
+ERR_ILLEGAL_CARD,That card can't be played,لا يمكن لعب هذه الورقة
+ERR_ONLY_DRAWN_CARD,You can only play the card you drew,يمكنك لعب الورقة المسحوبة فقط
+ERR_COLOR_REQUIRED,Choose a color,اختر لوناً
+ERR_MUST_PLAY,You have a playable card,لديك ورقة يمكن لعبها
+ERR_CANNOT_CALL,You can't call now,لا يمكنك النداء الآن
+ERR_CANNOT_CATCH,Nobody to catch,لا يوجد لاعب للإمساك به

@@ -6,6 +6,7 @@
 |---|---|
 | المعمارية وخطة المراحل | `docs/ARCHITECTURE.md` |
 | تشغيل السيرفر والتكاليف | `server/DEPLOY.md` |
+| سيرفر مجاني على GitHub Codespaces | `server/codespace/README.md` |
 | محرك القواعد | `scripts/game_rules/` |
 | السيرفر | `server/` |
 | عميل الشبكة | `scripts/multiplayer/net_session.gd` (Autoload باسم `Net`) |

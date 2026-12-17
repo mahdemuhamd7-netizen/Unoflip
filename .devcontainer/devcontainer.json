@@ -1,0 +1,14 @@
+{
+  "name": "FLIPSIDE server",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "hostRequirements": { "cpus": 2 },
+  "postCreateCommand": "bash server/codespace/setup.sh",
+  "postStartCommand": "bash server/codespace/start.sh",
+  "forwardPorts": [8910],
+  "portsAttributes": {
+    "8910": { "label": "FLIPSIDE game server", "onAutoForward": "silent" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["server/codespace/README.md"] }
+  }
+}

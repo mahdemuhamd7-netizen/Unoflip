@@ -10,6 +10,7 @@ var _n := 0
 var _clients: Array[NetSession] = []
 var _sniffed: Array[String] = []
 var _sniffer: MqttLink
+var _verbose := false
 
 
 func _ready() -> void:
@@ -18,6 +19,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--broker="):
 			MqttLink.url_override = a.substr(9)
+		if a == "--verbose-relay":
+			_verbose = true
 		if a.begins_with("--only="):
 			only = a.substr(7)
 	await get_tree().process_frame
@@ -88,7 +91,13 @@ func client(name: String) -> NetSession:
 			if e["type"] == GameEvent.GAME_OVER:
 				log.game_over = true
 				log.winner = int(e["winner"]))
-	c.server_error.connect(func(code: String, _r: String) -> void: log.errors.append(code))
+	c.server_error.connect(func(code: String, r: String) -> void:
+		log.errors.append(code)
+		if _verbose:
+			print("    [%s] error %s (%s)" % [name, code, r]))
+	if _verbose:
+		c.state_changed.connect(func(s: int) -> void: print("    [%s] state %d t=%d" % [name, s, Time.get_ticks_msec()]))
+		c.left_room.connect(func(r: String) -> void: print("    [%s] left %s" % [name, r]))
 	c.action_rejected.connect(func(e: String) -> void: log.rejected.append(e))
 	c.chat_received.connect(func(f: String, k: String, i: int) -> void: log.chats.append([f, k, i]))
 	c.left_room.connect(func(r: String) -> void: log.left.append(r))
@@ -207,6 +216,8 @@ func full_match_3() -> void:
 	await start(cs)
 	check(await play(cs), "match finished through the relay")
 	for c in cs:
+		if L(c).events != L(cs[0]).events:
+			print("    events %s=%d vs host=%d" % [c.display_name, L(c).events.size(), L(cs[0]).events.size()])
 		check(L(c).events == L(cs[0]).events, "%s saw the same events in order" % c.display_name)
 		check(L(c).rejected.is_empty(), "no legal move rejected")
 	print("        relay match: %d events" % L(cs[0]).events.size())

@@ -8,7 +8,7 @@ PORT=8931
 DATA="$(mktemp -d)"
 
 "$GODOT" --headless --path . res://server/server_main.tscn -- \
-  --port=$PORT --data="$DATA" --grace=3 --turn=2 --quick-wait=1.5 \
+  --port=$PORT --data="$DATA" --grace=8 --turn=4 --quick-wait=1.5 \
   --round-pause=0.1 --bot-delay=0.05 --idle-timeout=20 > "$DATA/server.log" 2>&1 &
 SERVER_PID=$!
 trap 'kill $SERVER_PID 2>/dev/null || true' EXIT

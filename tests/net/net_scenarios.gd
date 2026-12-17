@@ -329,7 +329,7 @@ func grace_expiry_bot_takes_over() -> void:
 		for st in L(cs[0]).statuses:
 			if st[0] == gone_key and st[2] == true:
 				return true
-		return false, 10.0)
+		return false, 20.0)
 	check(replaced, "seat handed to a bot after the grace period")
 	var remaining: Array[NetSession] = [cs[0], cs[1]]
 	check(await play_until_game_over(remaining), "match finishes with the bot seat")

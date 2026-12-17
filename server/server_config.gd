@@ -24,6 +24,9 @@ var chat_cooldown: float = 1.0
 
 
 func parse(args: PackedStringArray) -> void:
+	# Hosting platforms (Render, Railway, ...) choose the port via $PORT.
+	if OS.has_environment("PORT"):
+		port = OS.get_environment("PORT").to_int()
 	for a in args:
 		if not a.begins_with("--") or not a.contains("="):
 			continue

@@ -1,0 +1,10 @@
+# Free hosting on Render (render.com): New -> Blueprint -> pick this repo.
+# Gives wss://<name>.onrender.com with HTTPS included.
+services:
+  - type: web
+    name: flipside-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/deploy/Dockerfile
+    dockerContext: .
+    autoDeploy: true

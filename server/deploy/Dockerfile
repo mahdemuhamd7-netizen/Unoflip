@@ -13,10 +13,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 RUN useradd -m -u 1000 flipside
 WORKDIR /app
 COPY --chown=flipside:flipside . /app
+RUN mkdir -p /data && chown flipside:flipside /data
 USER flipside
 # Build the import cache once so the server starts instantly.
 RUN godot --headless --path /app --import || true
 
 EXPOSE 8910
 VOLUME ["/data"]
-ENTRYPOINT ["godot", "--headless", "--path", "/app", "res://server/server_main.tscn", "--", "--port=8910", "--data=/data"]
+# $PORT (set by free hosts such as Render) overrides 8910 automatically.
+ENTRYPOINT ["godot", "--headless", "--path", "/app", "res://server/server_main.tscn", "--", "--data=/data"]

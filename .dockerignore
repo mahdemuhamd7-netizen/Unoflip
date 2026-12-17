@@ -1,0 +1,6 @@
+.git
+.godot
+*.apk
+*.aab
+tests/
+tools/

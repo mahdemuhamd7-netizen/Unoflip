@@ -33,3 +33,93 @@ ERR_COLOR_REQUIRED,Choose a color,اختر لوناً
 ERR_MUST_PLAY,You have a playable card,لديك ورقة يمكن لعبها
 ERR_CANNOT_CALL,You can't call now,لا يمكنك النداء الآن
 ERR_CANNOT_CATCH,Nobody to catch,لا يوجد لاعب للإمساك به
+BACK_TO_ROOM,Back to room,العودة إلى الغرفة
+BOT_PLAYING,Bot playing,يلعب عنه البوت
+CANCEL,Cancel,إلغاء
+CATCH,Catch!,امسكه!
+CHAT_GOOD_LUCK,Good luck!,بالتوفيق!
+CHAT_HELLO,Hello!,مرحباً!
+CHAT_HURRY,Hurry up!,أسرع!
+CHAT_NICE,Nice move!,حركة حلوة!
+CHAT_OOPS,Oops!,أوبس!
+CHAT_REMATCH,Rematch?,نعيدها؟
+CHAT_THANKS,Thanks!,شكراً!
+CHAT_WELL_PLAYED,Well played!,لعب رائع!
+CHOOSE_COLOR,Choose a color,اختر لوناً
+CLOSE,Close,إغلاق
+COPIED,Copied,تم النسخ
+COPY,Copy,نسخ
+CREATE,Create,إنشاء
+CREATE_ROOM,Create room,إنشاء غرفة
+DIR_CLOCKWISE,Direction: clockwise,الاتجاه: مع عقارب الساعة
+DIR_COUNTER,Direction: counter-clockwise,الاتجاه: عكس عقارب الساعة
+DRAW,Draw,اسحب
+INVITE_COPIED,Invite copied — share it with your friends,تم نسخ الدعوة — شاركها مع أصدقائك
+INVITE_FRIENDS,Invite friends,دعوة الأصدقاء
+INVITE_TEXT,Join my FLIPSIDE room! Code: %s,انضم إلى غرفتي في FLIPSIDE! الرمز: %s
+JOIN,Join,انضمام
+KEEP_CARD,Keep card,احتفظ بالورقة
+KICK,Kick,طرد
+KICKED_FROM_ROOM,You were removed from the room,تم طردك من الغرفة
+LEAVE,Leave,خروج
+LEAVE_CONFIRM,Leave the match? A bot will take your seat.,مغادرة المباراة؟ سيأخذ بوت مكانك.
+LEAVE_ROOM,Leave room,مغادرة الغرفة
+LOG_CAUGHT,%s caught %s!,%s أمسك %s!
+LOG_COLOR,%s chose %s,%s اختار %s
+LOG_FLIPPED,FLIP! Everything turned over,قلب! انقلبت كل الأوراق
+LOG_LAST_CARD,%s: last card!,%s: آخر ورقة!
+LOG_PLAYED,%s played %s,%s لعب %s
+LOG_REVERSED,Direction reversed,انعكس الاتجاه
+LOG_ROUND,Round %d,الجولة %d
+LOG_SKIPPED,%s was skipped,تم تخطي %s
+MATCH_FINISHED_REMATCH,Match finished — the host can start a rematch,انتهت المباراة — يمكن للمضيف بدء مباراة جديدة
+MAX_PLAYERS,Max players,عدد اللاعبين
+MUTE_HINT,Tap a player's avatar to mute them,اضغط على صورة اللاعب لكتمه
+NET_CONNECTING,Connecting…,جارٍ الاتصال…
+NET_ERR_ALREADY_IN_ROOM,You are already in a room,أنت في غرفة بالفعل
+NET_ERR_BAD_CHAT,Message not allowed,رسالة غير مسموحة
+NET_ERR_BAD_MESSAGE,Invalid request,طلب غير صالح
+NET_ERR_NOT_AUTHENTICATED,Not signed in,لم يتم تسجيل الدخول
+NET_ERR_NOT_ENOUGH_PLAYERS,At least 2 players are needed,يلزم لاعبان على الأقل
+NET_ERR_NOT_HOST,Only the host can do that,هذا للمضيف فقط
+NET_ERR_NOT_IN_ROOM,You are not in a room,لست في غرفة
+NET_ERR_NO_MATCH,No match in progress,لا توجد مباراة جارية
+NET_ERR_OFFLINE,No connection,لا يوجد اتصال
+NET_ERR_RATE_LIMIT,Slow down a little,تمهّل قليلاً
+NET_ERR_REPLACED,Your account connected from another device,تم الاتصال بحسابك من جهاز آخر
+NET_ERR_ROOM_FULL,The room is full,الغرفة ممتلئة
+NET_ERR_ROOM_NOT_FOUND,Room not found,الغرفة غير موجودة
+NET_ERR_ROOM_STARTED,The match has already started,المباراة بدأت بالفعل
+NET_ERR_VERSION,Please update the game,يرجى تحديث اللعبة
+NET_OFFLINE,Offline,غير متصل
+NET_ONLINE,Online,متصل
+NET_RECONNECTING,Reconnecting…,جارٍ إعادة الاتصال…
+NEXT_ROUND_SOON,Next round starts in a moment…,الجولة التالية ستبدأ بعد لحظات…
+NO_PUBLIC_ROOMS,No open rooms right now,لا توجد غرف مفتوحة حالياً
+ONLINE,Online,متصل
+ONLINE_TITLE,Play Online,اللعب أونلاين
+PLAYERS_COUNT,Players: %d / %d,اللاعبون: %d / %d
+PLAYER_CHOOSING,%s is choosing a color…,%s يختار لوناً…
+PLAYER_MUTED,Player muted,تم كتم اللاعب
+PLAYER_TURN,%s's turn,دور %s
+PLAYER_UNMUTED,Player unmuted,تم إلغاء الكتم
+PLAYER_WON_GAME,%s wins the match!,%s فاز بالمباراة!
+PLAYER_WON_ROUND,%s wins the round,%s فاز بالجولة
+POINTS,pts,نقطة
+PROFILE,Profile,الملف الشخصي
+PUBLIC_ROOM,Public room,غرفة عامة
+PUBLIC_ROOMS,Public rooms,الغرف العامة
+QUICK_MATCH,Quick Match,مباراة سريعة
+QUICK_STARTS_IN,Starting in %d…,تبدأ خلال %d…
+REMATCH,Rematch,مباراة جديدة
+ROOM_CODE,Room code,رمز الغرفة
+ROOM_NAME,Room name,اسم الغرفة
+SEARCHING_PLAYERS,Looking for players…,جارٍ البحث عن لاعبين…
+SERVER_ADDRESS,Server address,عنوان السيرفر
+START_GAME,Start game,ابدأ اللعب
+WAITING_FOR_HOST,Waiting for the host to start…,بانتظار المضيف لبدء اللعب…
+YOUR_NAME,Your name,اسمك
+YOUR_TURN,Your turn!,دورك!
+YOU_WON_GAME,You won the match!,فزت بالمباراة!
+YOU_WON_ROUND,You won the round!,فزت بالجولة!
+CHAT,Chat,دردشة

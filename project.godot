@@ -7,13 +7,16 @@ config_version=5
 
 config/name="FLIPSIDE"
 config/description="Double-sided card game (light / dark side) for Android."
-config/version="0.2.0"
+config/version="0.3.0"
 config/features=PackedStringArray("4.5", "Mobile")
+run/main_scene="res://scenes/multiplayer/online_menu.tscn"
 config/icon="res://icon.svg"
 
 [autoload]
 
 GameSettings="*res://autoload/game_settings.gd"
+AudioManager="*res://autoload/audio_manager.gd"
+Net="*res://scripts/multiplayer/net_session.gd"
 
 [display]
 
@@ -23,6 +26,10 @@ window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 window/handheld/orientation=0
 window/energy_saving/keep_screen_on=true
+
+[gui]
+
+theme/custom_font="res://assets/fonts/Cairo.ttf"
 
 [input_devices]
 

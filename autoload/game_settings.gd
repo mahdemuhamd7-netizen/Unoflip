@@ -7,12 +7,16 @@ signal changed(section: String, key: String, value: Variant)
 
 const PATH := "user://settings.cfg"
 const GAME_TITLE := "FLIPSIDE"
+## Replace with your server's address after deploying (see server/DEPLOY.md).
+## wss:// in production (TLS via Caddy), ws:// only for local testing.
+const DEFAULT_SERVER_URL := "ws://127.0.0.1:8910"
 
 const DEFAULTS := {
 	"general": {"language": "ar"},
 	"audio": {"master": 1.0, "music": 0.7, "sfx": 1.0},
 	"graphics": {"quality": "high", "particles": true, "fps_limit": 60},
 	"haptics": {"vibration": true},
+	"network": {"server_url": DEFAULT_SERVER_URL},
 }
 
 var _cfg := ConfigFile.new()
@@ -56,3 +60,8 @@ func apply_language() -> void:
 
 func is_rtl() -> bool:
 	return str(get_value("general", "language")) == "ar"
+
+
+func server_url() -> String:
+	var u := str(get_value("network", "server_url")).strip_edges()
+	return u if u != "" else DEFAULT_SERVER_URL

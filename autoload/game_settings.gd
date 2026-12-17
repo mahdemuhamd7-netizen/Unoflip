@@ -7,9 +7,10 @@ signal changed(section: String, key: String, value: Variant)
 
 const PATH := "user://settings.cfg"
 const GAME_TITLE := "FLIPSIDE"
-## Replace with your server's address after deploying (see server/DEPLOY.md).
-## wss:// in production (TLS via Caddy), ws:// only for local testing.
-const DEFAULT_SERVER_URL := "ws://127.0.0.1:8910"
+## "relay://" = no server needed: the room creator's phone hosts the match and
+## players connect through a free public MQTT broker (encrypted).
+## A dedicated server address (wss://...) can be typed in the online menu.
+const DEFAULT_SERVER_URL := "relay://public"
 
 const DEFAULTS := {
 	"general": {"language": "ar"},
@@ -64,4 +65,7 @@ func is_rtl() -> bool:
 
 func server_url() -> String:
 	var u := str(get_value("network", "server_url")).strip_edges()
-	return u if u != "" else DEFAULT_SERVER_URL
+	# Old builds saved the local test address; move them to the relay.
+	if u == "" or u == "ws://127.0.0.1:8910":
+		return DEFAULT_SERVER_URL
+	return u

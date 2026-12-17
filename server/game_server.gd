@@ -9,7 +9,9 @@ extends Node
 
 class Conn:
 	var id: int
-	var ws: WebSocketPeer
+	var ws: WebSocketPeer          # null for relay connections
+	var sink: Callable             # relay: delivers text to the player
+	var closer: Callable           # relay: tells the transport we closed
 	var session: ServerSession
 	var opened_at: float
 	var last_seen: float
@@ -17,6 +19,9 @@ class Conn:
 	var window_count: int = 0
 	var strikes: int = 0
 
+## Relay mode: the server runs inside the hosting phone and its connections
+## come from RelayHost (public MQTT broker) instead of a listening socket.
+var relay_mode := false
 var config := ServerConfig.new()
 var rng := RandomNumberGenerator.new()
 var sessions := {} # key -> ServerSession
@@ -34,8 +39,12 @@ func now() -> float:
 
 
 func _ready() -> void:
-	config.parse(OS.get_cmdline_user_args())
 	rng.randomize()
+	if relay_mode:
+		config.data_path = "user://relay_host"
+		accounts = AccountStore.new(config.data_path)
+		return
+	config.parse(OS.get_cmdline_user_args())
 	accounts = AccountStore.new(config.data_path)
 	var err := _tcp.listen(config.port, config.bind)
 	if err != OK:
@@ -47,7 +56,8 @@ func _ready() -> void:
 
 
 func _process(_dt: float) -> void:
-	_accept()
+	if not relay_mode:
+		_accept()
 	_poll()
 	var t := now()
 	for code in rooms.keys():
@@ -92,6 +102,10 @@ func _poll() -> void:
 		var c: Conn = _conns.get(id)
 		if c == null:
 			continue
+		if c.ws == null:
+			if t - c.last_seen > config.idle_timeout:
+				close_conn(c, 4000, "idle")
+			continue
 		c.ws.poll()
 		var state := c.ws.get_ready_state()
 		if state == WebSocketPeer.STATE_OPEN:
@@ -104,7 +118,7 @@ func _poll() -> void:
 				if not _conns.has(id):
 					break
 			if _conns.has(id) and t - c.last_seen > config.idle_timeout:
-				c.ws.close(4000, "idle")
+				close_conn(c, 4000, "idle")
 		elif state == WebSocketPeer.STATE_CONNECTING:
 			if t - c.opened_at > 10.0:
 				_drop(c)
@@ -126,6 +140,41 @@ func _drop(c: Conn) -> void:
 			room.on_disconnect(s)
 
 
+# --- relay connections (RelayHost) ---------------------------------------
+
+func relay_accept(sink: Callable, closer: Callable) -> Conn:
+	var c := Conn.new()
+	c.id = _next_id
+	_next_id += 1
+	c.sink = sink
+	c.closer = closer
+	c.opened_at = now()
+	c.last_seen = c.opened_at
+	c.window_start = c.opened_at
+	_conns[c.id] = c
+	return c
+
+
+func relay_receive(c: Conn, text: String) -> void:
+	if c != null and _conns.has(c.id):
+		c.last_seen = now()
+		_on_text(c, text)
+
+
+func relay_close(c: Conn) -> void:
+	if c != null:
+		_drop(c)
+
+
+func close_conn(c: Conn, code: int, reason: String) -> void:
+	if c.ws != null:
+		c.ws.close(code, reason)
+	else:
+		_drop(c)
+		if c.closer.is_valid():
+			c.closer.call(code)
+
+
 func send_to(s: ServerSession, msg: Dictionary) -> void:
 	if s == null or s.conn == null:
 		return
@@ -133,7 +182,10 @@ func send_to(s: ServerSession, msg: Dictionary) -> void:
 
 
 func _send(c: Conn, msg: Dictionary) -> void:
-	if c.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+	if c.ws == null:
+		if _conns.has(c.id) and c.sink.is_valid():
+			c.sink.call(Protocol.encode(msg))
+	elif c.ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		c.ws.send_text(Protocol.encode(msg))
 
 
@@ -155,7 +207,7 @@ func _on_text(c: Conn, text: String) -> void:
 		c.strikes += 1
 		_error(c, Protocol.ERR_RATE_LIMIT)
 		if c.strikes > 5:
-			c.ws.close(4008, "flood")
+			close_conn(c, 4008, "flood")
 		return
 	var d := Protocol.decode(text, Protocol.MAX_MESSAGE_BYTES)
 	if d.is_empty():
@@ -217,7 +269,7 @@ func _on_text(c: Conn, text: String) -> void:
 func _hello(c: Conn, d: Dictionary) -> void:
 	if int(d.get("v", 0)) != Protocol.VERSION:
 		_error(c, Protocol.ERR_VERSION, Protocol.HELLO)
-		c.ws.close(4001, "version")
+		close_conn(c, 4001, "version")
 		return
 	var key := str(d.get("key", ""))
 	var token := str(d.get("token", ""))
@@ -241,7 +293,7 @@ func _hello(c: Conn, d: Dictionary) -> void:
 		var old: Conn = s.conn
 		old.session = null
 		_error(old, Protocol.ERR_REPLACED)
-		old.ws.close(4002, "replaced")
+		close_conn(old, 4002, "replaced")
 	if c.session != null and c.session != s:
 		c.session.conn = null
 	s.conn = c

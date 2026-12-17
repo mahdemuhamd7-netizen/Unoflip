@@ -138,7 +138,9 @@ func _ready() -> void:
 	_name_edit.text = Net.display_name
 	_avatar.avatar = Net.avatar
 	_avatar.player_name = Net.display_name
-	_server_edit.text = GameSettings.server_url()
+	var su := GameSettings.server_url()
+	_server_edit.text = "" if su.begins_with("relay") else su
+	_server_edit.placeholder_text = tr("SERVER_RELAY_HINT")
 
 	Net.state_changed.connect(_on_state)
 	Net.room_updated.connect(_on_room)

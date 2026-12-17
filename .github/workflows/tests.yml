@@ -28,5 +28,14 @@ jobs:
       - name: Online tests (real server + WebSocket clients)
         run: tests/net/run_net_tests.sh "$GODOT"
 
+      - name: No-server mode (room host on a phone + local MQTT broker)
+        run: tests/net/run_relay_tests.sh "$GODOT"
+
+      - name: No-server mode against the real public broker
+        continue-on-error: true
+        env:
+          EXTRA_ARGS: --only=full_match_3,illegal_and_private
+        run: tests/net/run_relay_tests.sh "$GODOT" wss://broker.hivemq.com:8884/mqtt
+
       - name: UI smoke test
         run: tests/ui/run_ui_smoke.sh "$GODOT"

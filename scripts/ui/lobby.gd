@@ -120,7 +120,10 @@ func _render(room: Dictionary) -> void:
 	elif bool(room.get("match_finished", false)):
 		_status_label.text = tr("MATCH_FINISHED_REMATCH")
 	elif not bool(room.get("quick", false)):
-		_status_label.text = tr("WAITING_FOR_HOST") if not Net.is_host() else ""
+		if not Net.is_host():
+			_status_label.text = tr("WAITING_FOR_HOST")
+		else:
+			_status_label.text = tr("HOST_KEEP_OPEN") if Net.relay else ""
 	for c in _grid.get_children():
 		c.queue_free()
 	_bubbles.clear()

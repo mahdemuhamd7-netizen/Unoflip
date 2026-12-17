@@ -123,3 +123,5 @@ YOUR_TURN,Your turn!,دورك!
 YOU_WON_GAME,You won the match!,فزت بالمباراة!
 YOU_WON_ROUND,You won the round!,فزت بالجولة!
 CHAT,Chat,دردشة
+SERVER_RELAY_HINT,Empty = free mode (no server needed),فارغ = لعب مجاني بدون سيرفر
+HOST_KEEP_OPEN,You are hosting: keep the game open until the match ends,أنت المضيف: خلّي اللعبة مفتوحة لحد ما تخلص المباراة

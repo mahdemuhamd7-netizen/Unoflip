@@ -21,6 +21,8 @@ var empty_room_ttl: float = 120.0
 var idle_timeout: float = 30.0
 var max_messages_per_second: int = 30
 var chat_cooldown: float = 1.0
+## Points needed to win a match (tests use a lower value).
+var target_score: int = 500
 
 
 func parse(args: PackedStringArray) -> void:
@@ -46,3 +48,4 @@ func parse(args: PackedStringArray) -> void:
 			"bot-delay": bot_delay_seconds = v.to_float()
 			"empty-ttl": empty_room_ttl = v.to_float()
 			"idle-timeout": idle_timeout = v.to_float()
+			"target-score": target_score = maxi(1, v.to_int())

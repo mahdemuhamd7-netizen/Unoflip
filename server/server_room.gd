@@ -175,7 +175,9 @@ func start_match(by: ServerSession) -> String:
 		seat_avatars.append(s.avatar)
 	bot_seats.clear()
 	engine = RulesEngine.new()
-	var events := engine.new_match(seat_names, server.rng.randi())
+	var rules := RuleSet.new()
+	rules.target_score = cfg().target_score
+	var events := engine.new_match(seat_names, server.rng.randi(), rules)
 	for i in seat_keys.size():
 		engine.state.players[i].player_id = seat_keys[i]
 	in_match = true

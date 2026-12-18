@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="-512 -512 1024 1024">
+  <!-- FLIPSIDE emblem (final): split card (light/dark) with a bold 3D "F",
+       inside a two-tone ring whose ends are arrows (the flip).
+       Transparent background. -->
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE15A"/><stop offset="0.55" stop-color="#FF7A2E"/><stop offset="1" stop-color="#F0304E"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="0.5" stop-color="#3F8CFF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <linearGradient id="ringWarm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FF7A2E"/><stop offset="1" stop-color="#FFE15A"/>
+    </linearGradient>
+    <linearGradient id="ringCool" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <radialGradient id="disk" cx="0.45" cy="0.38" r="0.7">
+      <stop offset="0" stop-color="#3A1F86"/><stop offset="1" stop-color="#120C2C"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflMask"><rect x="-300" y="0" width="600" height="220" fill="url(#fade)"/></mask>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+    <clipPath id="disk"><circle r="378"/></clipPath>
+    <clipPath id="card"><rect x="-165" y="-225" width="330" height="450" rx="52"/></clipPath>
+    <clipPath id="halfA"><polygon points="-260,-300 260,-300 260,-78 -260,78"/></clipPath>
+    <clipPath id="halfB"><polygon points="-260,78 260,-78 260,300 -260,300"/></clipPath>
+    <g id="cardArt">
+      <g clip-path="url(#card)">
+        <g clip-path="url(#halfA)">
+          <rect x="-165" y="-225" width="330" height="450" fill="#FFFFFF"/>
+          <rect x="-144" y="-204" width="288" height="408" rx="36" fill="url(#warm)"/>
+        </g>
+        <g clip-path="url(#halfB)">
+          <rect x="-165" y="-225" width="330" height="450" fill="#1A1526"/>
+          <rect x="-144" y="-204" width="288" height="408" rx="36" fill="url(#cool)"/>
+        </g>
+        <line x1="-260" y1="78" x2="260" y2="-78" stroke="#FFFFFF" stroke-width="9"/>
+        <rect x="-70" y="-320" width="80" height="640" fill="url(#sheen)" transform="rotate(26)" opacity="0.55"/>
+      </g>
+      <g font-family="Cairo" font-weight="900" font-size="370" text-anchor="middle" transform="skewX(-9)">
+        <text x="16" y="150" fill="#140E24" stroke="#140E24" stroke-width="28" stroke-linejoin="round">F</text>
+        <text x="10" y="140" fill="#140E24" stroke="#140E24" stroke-width="28" stroke-linejoin="round">F</text>
+        <text x="10" y="132" fill="#FFFFFF">F</text>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Disk + glow -->
+  <circle r="420" fill="#7B3CFF" opacity="0.35" filter="url(#glow)"/>
+  <circle r="378" fill="url(#disk)"/>
+  <!-- Soft light under the card -->
+  <ellipse cx="0" cy="40" rx="250" ry="260" fill="#22E3CF" opacity="0.12" filter="url(#glow)"/>
+  <!-- Two-tone ring with arrow ends (clockwise flip) -->
+  <path d="M -372 -60 A 378 378 0 0 1 300 -230" fill="none" stroke="url(#ringWarm)" stroke-width="30" stroke-linecap="round"/>
+  <polygon points="356,-168 262,-290 236,-180" fill="#FFE15A"/>
+  <path d="M 372 60 A 378 378 0 0 1 -300 230" fill="none" stroke="url(#ringCool)" stroke-width="30" stroke-linecap="round"/>
+  <polygon points="-356,168 -262,290 -236,180" fill="#22E3CF"/>
+
+  <!-- The card -->
+  <g transform="translate(4,-6) rotate(-9) scale(1.02)" filter="url(#shadow)"><use href="#cardArt"/></g>
+</svg>

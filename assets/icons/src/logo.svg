@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560">
+  <!-- FLIPSIDE lockup: split-card emblem + 3D two-tone wordmark (transparent background) -->
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE15A"/><stop offset="0.55" stop-color="#FF7A2E"/><stop offset="1" stop-color="#F0304E"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="0.5" stop-color="#3F8CFF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <!-- Wordmark: warm top half, cool bottom half, hard split -->
+    <linearGradient id="split" x1="0" y1="0" x2="0.12" y2="1">
+      <stop offset="0" stop-color="#FFF07A"/><stop offset="0.3" stop-color="#FFB13B"/><stop offset="0.52" stop-color="#FF5A3C"/>
+      <stop offset="0.52" stop-color="#2BE6D2"/><stop offset="0.78" stop-color="#4C8DFF"/><stop offset="1" stop-color="#9A4DFF"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD84A"/><stop offset="1" stop-color="#22E3CF"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="22"/>
+    </filter>
+    <clipPath id="card"><rect x="-130" y="-190" width="260" height="380" rx="30"/></clipPath>
+    <clipPath id="halfA"><polygon points="-200,-260 200,-260 200,-70 -200,70"/></clipPath>
+    <clipPath id="halfB"><polygon points="-200,70 200,-70 200,260 -200,260"/></clipPath>
+  </defs>
+
+  <!-- Emblem -->
+  <g transform="translate(250,280) scale(0.92)">
+    <ellipse rx="220" ry="230" fill="#7B3CFF" opacity="0.35" filter="url(#glow)"/>
+    <path d="M -214 -96 A 232 248 0 0 1 120 -226" fill="none" stroke="url(#orbit)" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="160,-206 104,-258 90,-196" fill="#FFD84A"/>
+    <g transform="rotate(-12)" filter="url(#shadow)">
+      <g clip-path="url(#card)">
+        <g clip-path="url(#halfA)">
+          <rect x="-130" y="-190" width="260" height="380" fill="#FFFFFF"/>
+          <rect x="-112" y="-172" width="224" height="344" rx="20" fill="url(#warm)"/>
+          <ellipse rx="104" ry="150" transform="rotate(24)" fill="#FFFFFF"/>
+          <text x="6" y="62" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="210" fill="#F0304E" stroke="#16101F" stroke-width="16" stroke-linejoin="round" paint-order="stroke" transform="skewX(-10)">F</text>
+        </g>
+        <g clip-path="url(#halfB)">
+          <rect x="-130" y="-190" width="260" height="380" fill="#1A1526"/>
+          <rect x="-112" y="-172" width="224" height="344" rx="20" fill="url(#cool)"/>
+          <ellipse rx="104" ry="150" transform="rotate(24)" fill="#120E1C"/>
+          <text x="6" y="62" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="210" fill="#2BE6D2" stroke="#000" stroke-width="16" stroke-linejoin="round" paint-order="stroke" transform="skewX(-10)">F</text>
+        </g>
+        <line x1="-200" y1="70" x2="200" y2="-70" stroke="#FFFFFF" stroke-width="6"/>
+        <rect x="-60" y="-260" width="70" height="520" fill="url(#sheen)" transform="rotate(28)" opacity="0.7"/>
+      </g>
+    </g>
+    <path d="M 214 96 A 232 248 0 0 1 -120 226" fill="none" stroke="url(#orbit)" stroke-width="14" stroke-linecap="round"/>
+    <polygon points="-160,206 -104,258 -90,196" fill="#22E3CF"/>
+  </g>
+
+  <!-- Wordmark with 3D extrusion -->
+  <g transform="translate(520,330) skewX(-9)" font-family="Cairo" font-weight="900" font-size="250" letter-spacing="-4">
+    <g fill="#2A1550" stroke="#2A1550" stroke-width="26" stroke-linejoin="round">
+      <text x="0" y="26">FLIPSIDE</text><text x="0" y="22">FLIPSIDE</text><text x="0" y="18">FLIPSIDE</text>
+      <text x="0" y="14">FLIPSIDE</text><text x="0" y="10">FLIPSIDE</text><text x="0" y="6">FLIPSIDE</text>
+    </g>
+    <text x="0" y="0" fill="#140E24" stroke="#140E24" stroke-width="26" stroke-linejoin="round">FLIPSIDE</text>
+    <text x="0" y="0" fill="url(#split)" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">FLIPSIDE</text>
+    <text x="0" y="0" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2">FLIPSIDE</text>
+  </g>
+  <text x="1015" y="440" text-anchor="middle" font-family="Cairo" font-weight="800" font-size="56" fill="#E9E4FF" letter-spacing="2">فليب سايد</text>
+</svg>

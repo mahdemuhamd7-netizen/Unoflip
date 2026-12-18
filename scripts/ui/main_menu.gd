@@ -5,7 +5,7 @@ extends Control
 const ONLINE_SCENE := "res://scenes/multiplayer/online_menu.tscn"
 
 var _bg: BackgroundView
-var _logo: Label
+var _logo: TextureRect
 var _logo_dark := false
 var _cards: Array[CardView] = []
 var _t := 0.0
@@ -51,12 +51,12 @@ func _ready() -> void:
 	var root := UiKit.vbox(26)
 	root.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(root)
-	_logo = UiKit.label("FLIPSIDE", 190, Color.WHITE)
-	_logo.add_theme_font_override("font", CardView.card_font())
-	_logo.add_theme_constant_override("outline_size", 36)
-	_logo.add_theme_color_override("font_outline_color", Color("#ff5b3a"))
-	_logo.add_theme_constant_override("shadow_offset_y", 14)
-	_logo.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.5))
+	_logo = TextureRect.new()
+	_logo.texture = preload("res://assets/ui/logo_lockup.png")
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.custom_minimum_size = Vector2(980, 325)
+	_logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	root.add_child(_logo)
 	var sub := UiKit.label(tr("MENU_TAGLINE"), 34, UiKit.MUTED)
 	root.add_child(sub)
@@ -184,9 +184,7 @@ func _flip_logo() -> void:
 	_logo_dark = not _logo_dark
 	var tw := create_tween()
 	tw.tween_property(_logo, "scale:y", 0.0, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func() -> void:
-		_logo.add_theme_color_override("font_outline_color", Color("#8a4dff") if _logo_dark else Color("#ff5b3a"))
-		AudioManager.play("deal", -6.0))
+	tw.tween_callback(func() -> void: AudioManager.play("deal", -6.0))
 	tw.tween_property(_logo, "scale:y", 1.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	create_tween().tween_property(_bg, "side_blend", 1.0 if _logo_dark else 0.0, 0.8)
 	for cv in _cards:

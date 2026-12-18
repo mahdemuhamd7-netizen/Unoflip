@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1800" height="1240" viewBox="0 0 1800 1240">
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE15A"/><stop offset="0.55" stop-color="#FF7A2E"/><stop offset="1" stop-color="#F0304E"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="0.5" stop-color="#3F8CFF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <linearGradient id="fadeDown" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="reflect"><rect x="-200" y="0" width="400" height="300" fill="url(#fadeDown)"/></mask>
+    <radialGradient id="bg" cx="0.5" cy="0.45" r="0.8">
+      <stop offset="0" stop-color="#2E1867"/><stop offset="1" stop-color="#0D0A20"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+    <!-- Light and dark card faces, 200x290, centred -->
+    <g id="light">
+      <rect x="-100" y="-145" width="200" height="290" rx="24" fill="#fff"/>
+      <rect x="-86" y="-131" width="172" height="262" rx="16" fill="url(#warm)"/>
+      <ellipse rx="80" ry="115" transform="rotate(24)" fill="#fff"/>
+      <text y="48" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="160" fill="#F0304E" stroke="#16101F" stroke-width="12" stroke-linejoin="round" paint-order="stroke" transform="skewX(-10)">F</text>
+    </g>
+    <g id="dark">
+      <rect x="-100" y="-145" width="200" height="290" rx="24" fill="#1A1526"/>
+      <rect x="-86" y="-131" width="172" height="262" rx="16" fill="url(#cool)"/>
+      <ellipse rx="80" ry="115" transform="rotate(24)" fill="#120E1C"/>
+      <text y="48" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="160" fill="#2BE6D2" stroke="#000" stroke-width="12" stroke-linejoin="round" paint-order="stroke" transform="skewX(-10)">F</text>
+    </g>
+  </defs>
+  <rect width="1800" height="1240" fill="url(#bg)"/>
+  <g font-family="Cairo" font-weight="800" font-size="30" fill="#C9C3E8" text-anchor="middle">
+    <text x="300" y="590">1  البطاقة المقسومة</text><text x="900" y="590">2  المفصلة</text><text x="1500" y="590">3  الحرف داخل الورقة</text>
+    <text x="300" y="1200">4  الدائرة المتعاكسة</text><text x="900" y="1200">5  الشارة</text><text x="1500" y="1200">6  الانعكاس</text>
+  </g>
+
+  <!-- 1 split card -->
+  <g transform="translate(300,290)">
+    <clipPath id="a1"><polygon points="-200,-200 200,-200 200,-55 -200,55"/></clipPath>
+    <clipPath id="b1"><polygon points="-200,55 200,-55 200,200 -200,200"/></clipPath>
+    <g transform="rotate(-12)" filter="url(#shadow)">
+      <use href="#light" clip-path="url(#a1)"/><use href="#dark" clip-path="url(#b1)"/>
+    </g>
+  </g>
+
+  <!-- 2 hinge: card opened along its middle, light half facing left, dark half turning -->
+  <g transform="translate(900,290)">
+    <g filter="url(#shadow)">
+      <g transform="translate(-60,0) skewY(8) scale(0.7,1)"><use href="#light"/></g>
+      <g transform="translate(70,0) skewY(-14) scale(0.5,1.02)"><use href="#dark"/></g>
+    </g>
+    <path d="M -10 -190 Q 120 -260 200 -150" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+    <polygon points="214,-118 216,-180 162,-150" fill="#fff"/>
+  </g>
+
+  <!-- 3 monogram -->
+  <g transform="translate(1500,290)">
+    <clipPath id="a3"><polygon points="-220,-220 220,-220 220,-60 -220,60"/></clipPath>
+    <g transform="rotate(-8)" filter="url(#shadow)">
+      <rect x="-130" y="-175" width="260" height="350" rx="44" fill="#1A1526"/>
+      <rect x="-114" y="-159" width="228" height="318" rx="32" fill="url(#cool)"/>
+      <g clip-path="url(#a3)"><rect x="-130" y="-175" width="260" height="350" rx="44" fill="#fff"/><rect x="-114" y="-159" width="228" height="318" rx="32" fill="url(#warm)"/></g>
+      <text x="6" y="100" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="290" fill="#fff" stroke="#140E24" stroke-width="22" stroke-linejoin="round" paint-order="stroke" transform="skewX(-9)">F</text>
+    </g>
+  </g>
+
+  <!-- 4 two cards chasing in a circle (yin-yang) -->
+  <g transform="translate(300,900)">
+    <circle r="210" fill="none" stroke="#ffffff" stroke-opacity="0.15" stroke-width="4"/>
+    <g transform="rotate(-30) translate(-70,-40) rotate(-20) scale(0.8)" filter="url(#shadow)"><use href="#light"/></g>
+    <g transform="rotate(150) translate(-70,-40) rotate(-20) scale(0.8)" filter="url(#shadow)"><use href="#dark"/></g>
+    <path d="M -150 -150 A 212 212 0 0 1 150 -150" fill="none" stroke="#FFD84A" stroke-width="12" stroke-linecap="round"/>
+    <path d="M 150 150 A 212 212 0 0 1 -150 150" fill="none" stroke="#22E3CF" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <!-- 5 badge -->
+  <g transform="translate(900,900)">
+    <circle r="220" fill="#140E24" stroke="#FFD84A" stroke-width="10"/>
+    <path d="M -220 0 A 220 220 0 0 0 220 0 Z" fill="#1E1538"/>
+    <circle r="220" fill="none" stroke="#22E3CF" stroke-width="10" stroke-dasharray="691 691" stroke-dashoffset="-691"/>
+    <defs><path id="arcTop" d="M -170 0 A 170 170 0 0 1 170 0"/></defs>
+    <text font-family="Cairo" font-weight="900" font-size="58" fill="#fff" letter-spacing="6"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">FLIPSIDE</textPath></text>
+    <clipPath id="a5"><polygon points="-200,-200 200,-200 200,-50 -200,50"/></clipPath>
+    <clipPath id="b5"><polygon points="-200,50 200,-50 200,200 -200,200"/></clipPath>
+    <g transform="translate(0,40) rotate(-10) scale(0.72)" filter="url(#shadow)">
+      <use href="#light" clip-path="url(#a5)"/><use href="#dark" clip-path="url(#b5)"/>
+    </g>
+  </g>
+
+  <!-- 6 mirror: light card on the table, its reflection is the dark side -->
+  <g transform="translate(1500,860)">
+    <g filter="url(#shadow)"><g transform="translate(0,-120) rotate(-6) scale(0.8)"><use href="#light"/></g></g>
+    <line x1="-200" y1="0" x2="200" y2="0" stroke="#fff" stroke-opacity="0.7" stroke-width="4"/>
+    <g mask="url(#reflect)"><g transform="translate(0,120) scale(1,-1) rotate(-6) scale(0.8)"><use href="#dark"/></g></g>
+  </g>
+</svg>

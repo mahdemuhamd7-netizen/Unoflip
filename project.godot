@@ -10,7 +10,7 @@ config/description="Double-sided card game (light / dark side) for Android."
 config/version="0.5.0"
 config/features=PackedStringArray("4.5", "Mobile")
 run/main_scene="res://scenes/main_menu/main_menu.tscn"
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

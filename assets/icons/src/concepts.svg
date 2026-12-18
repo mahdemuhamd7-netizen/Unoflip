@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1800" height="700" viewBox="0 0 1800 700">
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD84A"/><stop offset="0.55" stop-color="#FF7A2E"/><stop offset="1" stop-color="#F0304E"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="0.5" stop-color="#3F8CFF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="0.5" cy="0.45" r="0.7">
+      <stop offset="0" stop-color="#3B1F84"/><stop offset="1" stop-color="#0D0A20"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000" flood-opacity="0.45"/>
+    </filter>
+    <!-- Diagonal split of a 260x380 card centred at 0,0 -->
+    <clipPath id="halfA"><polygon points="-200,-260 200,-260 200,-60 -200,60"/></clipPath>
+    <clipPath id="halfB"><polygon points="-200,60 200,-60 200,260 -200,260"/></clipPath>
+  </defs>
+
+  <rect width="1800" height="700" fill="url(#bg)"/>
+
+  <!-- A: split card + orbit arrow -->
+  <g transform="translate(300,330)">
+    <ellipse cx="0" cy="0" rx="240" ry="250" fill="#7B3CFF" opacity="0.18" filter="url(#glow)"/>
+    <g transform="rotate(-12)" filter="url(#shadow)">
+      <g clip-path="url(#halfA)">
+        <rect x="-130" y="-190" width="260" height="380" rx="30" fill="#FFFFFF"/>
+        <rect x="-112" y="-172" width="224" height="344" rx="20" fill="url(#warm)"/>
+        <ellipse cx="0" cy="0" rx="104" ry="150" transform="rotate(24)" fill="#FFFFFF"/>
+        <text x="0" y="58" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="200" fill="#F0304E" stroke="#16101F" stroke-width="14" paint-order="stroke" transform="skewX(-10)">F</text>
+      </g>
+      <g clip-path="url(#halfB)">
+        <rect x="-130" y="-190" width="260" height="380" rx="30" fill="#1A1526"/>
+        <rect x="-112" y="-172" width="224" height="344" rx="20" fill="url(#cool)"/>
+        <ellipse cx="0" cy="0" rx="104" ry="150" transform="rotate(24)" fill="#120E1C"/>
+        <text x="0" y="58" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="200" fill="#22E3CF" stroke="#000" stroke-width="14" paint-order="stroke" transform="skewX(-10)">F</text>
+      </g>
+      <line x1="-140" y1="62" x2="140" y2="-62" stroke="#FFFFFF" stroke-width="5" opacity="0.9"/>
+    </g>
+    <path d="M -205 -120 A 230 250 0 0 1 150 -210" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+    <polygon points="190,-180 128,-248 118,-172" fill="#FFFFFF"/>
+    <path d="M 205 120 A 230 250 0 0 1 -150 210" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+    <polygon points="-190,180 -128,248 -118,172" fill="#FFFFFF"/>
+  </g>
+
+  <!-- B: two cards, front one mid-flip (perspective squeeze) -->
+  <g transform="translate(900,330)">
+    <g transform="rotate(-16) translate(-70,10)" filter="url(#shadow)">
+      <rect x="-120" y="-175" width="240" height="350" rx="28" fill="#1A1526"/>
+      <rect x="-103" y="-158" width="206" height="316" rx="18" fill="url(#cool)"/>
+      <ellipse cx="0" cy="0" rx="95" ry="138" transform="rotate(24)" fill="#120E1C"/>
+    </g>
+    <g transform="rotate(10) translate(60,0) scale(0.62,1) skewY(-6)" filter="url(#shadow)">
+      <rect x="-120" y="-175" width="240" height="350" rx="28" fill="#FFFFFF"/>
+      <rect x="-103" y="-158" width="206" height="316" rx="18" fill="url(#warm)"/>
+      <ellipse cx="0" cy="0" rx="95" ry="138" transform="rotate(24)" fill="#FFFFFF"/>
+      <text x="0" y="55" text-anchor="middle" font-family="Cairo" font-weight="900" font-size="180" fill="#F0304E" stroke="#16101F" stroke-width="12" paint-order="stroke">F</text>
+    </g>
+    <g stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.8">
+      <line x1="170" y1="-120" x2="230" y2="-130"/><line x1="180" y1="-40" x2="250" y2="-44"/><line x1="175" y1="40" x2="232" y2="44"/>
+    </g>
+  </g>
+
+  <!-- C: monogram F built from two stacked cards -->
+  <g transform="translate(1500,330)">
+    <g transform="rotate(-8)" filter="url(#shadow)">
+      <rect x="-150" y="-200" width="300" height="400" rx="60" fill="url(#cool)"/>
+      <rect x="-150" y="-200" width="300" height="400" rx="60" fill="url(#warm)" clip-path="url(#halfA)"/>
+      <path d="M -60 -120 H 90 V -60 H 10 V -20 H 70 V 40 H 10 V 130 H -60 Z" fill="#FFFFFF" stroke="#16101F" stroke-width="12" stroke-linejoin="round" transform="skewX(-10)"/>
+    </g>
+  </g>
+
+  <g font-family="Cairo" font-weight="700" font-size="34" fill="#C9C3E8" text-anchor="middle">
+    <text x="300" y="660">A</text><text x="900" y="660">B</text><text x="1500" y="660">C</text>
+  </g>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- App icon foreground (transparent). Content kept inside the central
+       ~66% so Android adaptive masks (circle, squircle) never cut it. -->
+  <defs>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE15A"/><stop offset="0.55" stop-color="#FF7A2E"/><stop offset="1" stop-color="#F0304E"/>
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22E3CF"/><stop offset="0.5" stop-color="#3F8CFF"/><stop offset="1" stop-color="#8A3CFF"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <clipPath id="card"><rect x="-190" y="-250" width="380" height="500" rx="62"/></clipPath>
+    <clipPath id="halfA"><polygon points="-300,-320 300,-320 300,-90 -300,90"/></clipPath>
+    <clipPath id="halfB"><polygon points="-300,90 300,-90 300,320 -300,320"/></clipPath>
+  </defs>
+  <g transform="translate(512,522) rotate(-8) scale(1.18)" filter="url(#shadow)">
+    <g clip-path="url(#card)">
+      <g clip-path="url(#halfA)">
+        <rect x="-190" y="-250" width="380" height="500" fill="#FFFFFF"/>
+        <rect x="-166" y="-226" width="332" height="452" rx="42" fill="url(#warm)"/>
+      </g>
+      <g clip-path="url(#halfB)">
+        <rect x="-190" y="-250" width="380" height="500" fill="#1A1526"/>
+        <rect x="-166" y="-226" width="332" height="452" rx="42" fill="url(#cool)"/>
+      </g>
+      <line x1="-300" y1="90" x2="300" y2="-90" stroke="#FFFFFF" stroke-width="10"/>
+      <rect x="-80" y="-340" width="90" height="680" fill="url(#sheen)" transform="rotate(26)" opacity="0.6"/>
+    </g>
+    <!-- Big F: white with a dark keyline and 3D depth -->
+    <g font-family="Cairo" font-weight="900" font-size="420" text-anchor="middle" transform="skewX(-9)">
+      <text x="14" y="170" fill="#140E24" stroke="#140E24" stroke-width="30" stroke-linejoin="round">F</text>
+      <text x="8" y="158" fill="#140E24" stroke="#140E24" stroke-width="30" stroke-linejoin="round">F</text>
+      <text x="8" y="150" fill="#FFFFFF">F</text>
+    </g>
+  </g>
+</svg>

@@ -150,7 +150,7 @@ BACK_TO_MENU,Main menu,القائمة الرئيسية
 OFFLINE_GAME,Offline game,لعب بدون إنترنت
 TAP_AGAIN,Tap again to play,اضغط مرة ثانية حتى ترميها
 PLACE_N,#%d,المركز %d
-YOU_FINISHED,You finished — place #%d!,خلصت ورقك — المركز %d!
+YOU_FINISHED,You finished — place #%d!,خلصت ورقك، مركزك %d
 LOG_FINISHED,%s finished — place #%d,%s خلص — المركز %d
 CHAT_HAHA,Haha!,ههههه
 CHAT_WAIT,One sec!,لحظة!

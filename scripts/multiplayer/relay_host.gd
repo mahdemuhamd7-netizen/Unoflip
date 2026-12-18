@@ -33,6 +33,9 @@ func _ready() -> void:
 	server = GAME_SERVER.new()
 	server.relay_mode = true
 	add_child(server)
+	# Phones lose the network for a while (tunnels, switching apps): keep a
+	# dropped friend's place in the room for longer.
+	server.config.grace_seconds = 120.0
 	if mq == null:
 		# Offline game: no players to talk to, no timer pressure on the human.
 		server.config.turn_seconds = 3600.0
@@ -53,8 +56,21 @@ func _process(_dt: float) -> void:
 		_publish_listing(_last_room)
 
 
+## Game clock that does not jump when the phone pauses the app (screen off,
+## switching to another app): at most MAX_STEP seconds pass per reading, so
+## coming back never looks like everyone timed out at once.
+var _clock := -1.0
+var _clock_real := 0
+
+
 func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	var real := Time.get_ticks_msec()
+	if _clock < 0.0:
+		_clock = real / 1000.0
+	else:
+		_clock += minf((real - _clock_real) / 1000.0, 2.0)
+	_clock_real = real
+	return _clock
 
 
 func _online() -> bool:

@@ -55,7 +55,7 @@ var _fatal := false
 # --- Relay mode (no dedicated server): the phone that creates a room hosts
 # the authoritative GameServer itself; others reach it through a free public
 # MQTT broker, end-to-end encrypted (see RelayHost / RelayLinks).
-const ROOM_GIVE_UP_SECONDS := 45.0
+const ROOM_GIVE_UP_SECONDS := 150.0
 var relay := false
 var directory := {}           # code -> public room info seen on the broker
 var _mq: MqttLink
@@ -80,8 +80,21 @@ func _ready() -> void:
 	_load_identity()
 
 
+## Game clock that does not jump when the phone pauses the app (screen off,
+## switching to another app): at most MAX_STEP seconds pass per reading, so
+## coming back never looks like everyone timed out at once.
+var _clock := -1.0
+var _clock_real := 0
+
+
 func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	var real := Time.get_ticks_msec()
+	if _clock < 0.0:
+		_clock = real / 1000.0
+	else:
+		_clock += minf((real - _clock_real) / 1000.0, 2.0)
+	_clock_real = real
+	return _clock
 
 
 # ===========================================================================
@@ -268,7 +281,7 @@ func _poll_link(t: float) -> void:
 			if t - _last_ping > PING_INTERVAL:
 				_last_ping = t
 				_raw_send({"t": Protocol.PING, "time": Time.get_ticks_msec()})
-			if t - _last_rx > DEAD_LINK_SECONDS:
+			if t - _last_rx > DEAD_LINK_SECONDS and not (_ws is RelayLinks.LoopLink):
 				# Mobile networks often leave half-open sockets: force a reconnect.
 				_ws.close()
 				_link_lost()

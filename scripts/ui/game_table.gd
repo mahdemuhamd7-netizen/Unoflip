@@ -268,8 +268,8 @@ func _render(v: Dictionary) -> void:
 		_turn_label.text = tr("CHOOSE_COLOR") if chooser == me else tr("PLAYER_CHOOSING") % _seat_name(chooser)
 	elif phase == GameState.Phase.ROUND_OVER or phase == GameState.Phase.GAME_OVER:
 		_turn_label.text = ""
-	elif (v.get("places", []) as Array).has(me):
-		_turn_label.text = tr("YOU_FINISHED") % ((v["places"] as Array).find(me) + 1)
+	elif _places(v).has(me):
+		_turn_label.text = tr("YOU_FINISHED") % (_places(v).find(me) + 1)
 	elif cur == me:
 		_turn_label.text = tr("YOUR_TURN")
 	else:
@@ -290,6 +290,15 @@ func _render(v: Dictionary) -> void:
 		_result_panel.visible = false
 
 
+## Finishing order as whole numbers (over the network JSON turns them into
+## decimals, which would not match seat numbers).
+static func _places(v: Dictionary) -> Array:
+	var out := []
+	for x in v.get("places", []):
+		out.append(int(x))
+	return out
+
+
 func _render_opponents(v: Dictionary, me: int) -> void:
 	var seats: Array = v["seats"]
 	var n := seats.size()
@@ -304,7 +313,7 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 			var seat := (me + k) % n
 			_opponents.add_child(_make_seat(seat, spots[k - 1]))
 		_layout_seats()
-	var places: Array = v.get("places", [])
+	var places: Array = _places(v)
 	var vulnerable := int(v.get("vulnerable_player", -1))
 	var can_catch := false
 	for a in v.get("legal", []):
@@ -748,7 +757,7 @@ func _show_result(game_over: bool) -> void:
 	else:
 		_result_title.text = tr("YOU_WON_ROUND") if winner == me else tr("PLAYER_WON_ROUND") % _seat_name(winner)
 	var lines := []
-	var places: Array = _view.get("places", [])
+	var places: Array = _places(_view)
 	if game_over and places.size() == _view["seats"].size():
 		# Standings: 1st, 2nd, 3rd ...
 		for k in places.size():
@@ -789,6 +798,7 @@ func _describe(e: Dictionary, v: Dictionary) -> void:
 		GameEvent.CAUGHT:
 			line = tr("LOG_CAUGHT") % [who, _seat_name(int(e["target"]))]
 		GameEvent.ROUND_STARTED:
+			_log_lines.clear() # a new round or rematch starts with a clean log
 			line = tr("LOG_ROUND") % int(e["round"])
 		GameEvent.PLAYER_FINISHED:
 			line = tr("LOG_FINISHED") % [who, int(e["place"])]

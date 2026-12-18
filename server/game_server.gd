@@ -34,8 +34,21 @@ var _next_id := 1
 var _stats_at := 0.0
 
 
+## Game clock that does not jump when the phone pauses the app (screen off,
+## switching to another app): at most MAX_STEP seconds pass per reading, so
+## coming back never looks like everyone timed out at once.
+var _clock := -1.0
+var _clock_real := 0
+
+
 func now() -> float:
-	return Time.get_ticks_msec() / 1000.0
+	var real := Time.get_ticks_msec()
+	if _clock < 0.0:
+		_clock = real / 1000.0
+	else:
+		_clock += minf((real - _clock_real) / 1000.0, 2.0)
+	_clock_real = real
+	return _clock
 
 
 func _ready() -> void:

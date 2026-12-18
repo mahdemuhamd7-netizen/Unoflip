@@ -25,7 +25,7 @@ func _ready() -> void:
 			only = a.substr(7)
 	await get_tree().process_frame
 	var scenarios := ["full_match_3", "illegal_and_private", "client_reconnects", "host_leaves",
-		"public_listing", "quick_match_meets", "chat_and_kick", "offline_vs_ai"]
+		"public_listing", "quick_match_meets", "chat_and_kick", "offline_vs_ai", "phone_paused"]
 	if only != "":
 		scenarios = only.split(",")
 	for s in scenarios:
@@ -314,6 +314,28 @@ func chat_and_kick() -> void:
 	cs[0].kick(cs[2].key)
 	check(await wait_until(func() -> bool: return L(cs[2]).left.has("kicked"), 8.0), "kick works")
 	check(await wait_until(func() -> bool: return cs[0].room.get("members", []).size() == 2, 8.0), "member list updated")
+
+
+func phone_paused() -> void:
+	# Everyone's app is frozen for 15 s (screen locked, other app opened):
+	# nobody may be thrown out, and the match carries on afterwards.
+	var cs := await room_of(3)
+	await start(cs)
+	var kicked := [false]
+	for c in cs:
+		c.left_room.connect(func(_r: String) -> void: kicked[0] = true)
+	await wait(1.0)
+	OS.delay_msec(15000)
+	await wait(1.0)
+	check(not kicked[0], "nobody was thrown out after the pause")
+	check(await wait_until(func() -> bool:
+		for c in cs:
+			if not (c.in_match() and c.state == NetSession.State.ONLINE):
+				return false
+		return true, 40.0), "everyone back online in the match")
+	check(cs.all(func(c: NetSession) -> bool: return c.in_room()), "all still in the room")
+	check(await play(cs), "match finishes after the pause")
+	check(not kicked[0], "nobody thrown out by the end")
 
 
 func offline_vs_ai() -> void:

@@ -145,6 +145,42 @@ func _run() -> void:
 			break
 	_check(Net.in_match(), "still in match after several turns")
 
+	# Play the online match to the end: places, standings, back to the room.
+	var shots_taken := 0
+	var steps := 0
+	var me_finished_shot := false
+	while steps < 3000 and int(Net.view.get("phase", -1)) != GameState.Phase.GAME_OVER:
+		var acted2 := false
+		for p in players:
+			for a in p.view.get("legal", []):
+				if a["type"] in [GameAction.CALL_LAST_CARD, GameAction.PLAY, GameAction.CHOOSE_COLOR, GameAction.DRAW, GameAction.PASS]:
+					p.send_action(a)
+					acted2 = true
+					steps += 1
+					break
+			if acted2:
+				break
+		await _wait_s(0.12 if acted2 else 0.3)
+		if steps > 0 and steps % 60 == 0 and shots_taken < 3:
+			shots_taken += 1
+			await _shot_now("12_online_%d" % shots_taken)
+		if not me_finished_shot and (Net.view.get("places", []) as Array).map(func(x: Variant) -> int: return int(x)).has(int(Net.view.get("you", -1))) and int(Net.view.get("phase", -1)) != GameState.Phase.GAME_OVER:
+			me_finished_shot = true
+			await _wait_s(1.0)
+			await _shot_now("13_me_finished_others_play")
+	_check(int(Net.view.get("phase", -1)) == GameState.Phase.GAME_OVER, "online match reaches the end (%d steps)" % steps)
+	_check((Net.view.get("places", []) as Array).size() == 3, "all three got a place")
+	await _wait_s(2.5)
+	await _shot_now("14_standings")
+	# Everyone sees the same result.
+	_check(other.view.get("places", []) == Net.view.get("places", []), "same standings for everybody")
+	# Back to the room and a rematch.
+	await _wait_s(1.0)
+	other.start_game()
+	_check(await _wait(func() -> bool: return Net.in_match() and int(Net.view.get("phase", -1)) != GameState.Phase.GAME_OVER, 10.0), "rematch starts")
+	await _wait_s(2.0)
+	await _shot_now("15_rematch")
+
 	# Single player vs computer, started from the main menu.
 	Net.leave_room()
 	await _wait_s(0.5)
@@ -184,6 +220,8 @@ func _run() -> void:
 				Net.send_action(a)
 				break
 		await _wait_s(0.5)
+	if not tapped_ok:
+		print("double tap debug: phase=%s you=%s cur=%s legal=%s" % [Net.view.get("phase"), Net.view.get("you"), Net.view.get("current"), Net.view.get("legal")])
 	_check(tapped_ok, "found a card to double tap")
 	# Chat: panel, then an emoji and a phrase pop up on the table.
 	var table := get_tree().current_scene

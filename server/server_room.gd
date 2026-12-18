@@ -529,7 +529,10 @@ func _check_disconnected(t: float) -> void:
 		if s == null:
 			members.erase(k)
 			continue
-		if not s.is_connected_now() and s.disconnected_at > 0.0 and t - s.disconnected_at > cfg().grace_seconds:
+		# During a match a dropped player keeps the seat (it plays itself on
+		# time-outs) so they can come back; only a very long absence frees it.
+		var limit: float = cfg().grace_seconds * (10.0 if in_match else 1.0)
+		if not s.is_connected_now() and s.disconnected_at > 0.0 and t - s.disconnected_at > limit:
 			remove_member(k, "timeout")
 			if server.rooms.get(code) != self:
 				return

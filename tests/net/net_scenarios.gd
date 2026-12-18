@@ -320,25 +320,24 @@ func reconnect_mid_match() -> void:
 
 
 func grace_expiry_bot_takes_over() -> void:
+	# A phone that drops out during a match keeps its seat: the seat plays
+	# itself on time-outs and the player can come back even after the grace
+	# period (which only applies in the lobby).
 	var cs := await make_room(3)
 	await start(cs)
 	var gone := cs[2]
 	var gone_key := gone.key
-	var id_path := gone.identity_path
+	var seat := int(gone.view["you"])
 	gone.disconnect_from_server()
-	var replaced := await wait_until(func() -> bool:
-		for st in L(cs[0]).statuses:
-			if st[0] == gone_key and st[2] == true:
-				return true
-		return false, 20.0)
-	check(replaced, "seat handed to a bot after the grace period")
+	await wait_seconds(12.0) # longer than --grace
 	var remaining: Array[NetSession] = [cs[0], cs[1]]
-	check(await play_until_game_over(remaining), "match finishes with the bot seat")
-	# Coming back after the timeout: the seat is gone, the client is told so.
+	check(cs[0].in_match(), "match goes on without them")
+	check(str(cs[0].view["seats"][seat].get("key", "")) == gone_key, "seat still theirs")
 	gone.connect_to_server(url)
-	await wait_until(func() -> bool: return gone.is_online(), 5.0)
-	check(gone.key == gone_key, "same account")
-	check(not gone.in_match(), "cannot take the seat back after timeout")
+	check(await wait_until(func() -> bool: return gone.is_online() and gone.in_match(), 10.0), "back in the match after the grace period")
+	check(gone.key == gone_key and int(gone.view.get("you", -1)) == seat, "same account, same seat")
+	var all3: Array[NetSession] = [cs[0], cs[1], gone]
+	check(await play_until_game_over(all3), "match finishes with everyone")
 
 
 func lobby_rules() -> void:

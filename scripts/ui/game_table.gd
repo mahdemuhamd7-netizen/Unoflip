@@ -12,6 +12,7 @@ var _opponents: HBoxContainer
 var _deck: PileView
 var _discard: PileView
 var _fx: TableFx
+var _felt: ColorRect
 var _color_ring: Panel
 var _side_label: Label
 var _dir_label: Label
@@ -43,6 +44,16 @@ var _last_round := -1
 func _ready() -> void:
 	var m := UiKit.setup_screen(self)
 	_bg = get_child(0) as BackgroundView
+	# The card table under everything.
+	_felt = ColorRect.new()
+	_felt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_felt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fm := ShaderMaterial.new()
+	fm.shader = preload("res://shaders/table_felt.gdshader")
+	_felt.material = fm
+	add_child(_felt)
+	move_child(_felt, 1)
+	_felt.resized.connect(func() -> void: fm.set_shader_parameter("rect_size", _felt.size))
 	var root := UiKit.vbox(14)
 	m.add_child(root)
 
@@ -196,8 +207,13 @@ func _render(v: Dictionary) -> void:
 	var seats: Array = v["seats"]
 	var side := int(v["side"])
 	if side != _last_side:
-		var tw := create_tween()
-		tw.tween_property(_bg, "side_blend", 1.0 if side == CardDefs.Side.DARK else 0.0, 0.8 if _last_side != -1 else 0.0)
+		var target := 1.0 if side == CardDefs.Side.DARK else 0.0
+		var dur := 0.8 if _last_side != -1 else 0.0
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_bg, "side_blend", target, dur)
+		tw.tween_method(func(x: float) -> void: (_felt.material as ShaderMaterial).set_shader_parameter("side_blend", x),
+			1.0 - target if _last_side != -1 else target, target, maxf(dur, 0.01))
+		AudioManager.play_side_music(side == CardDefs.Side.DARK)
 		_last_side = side
 	_side_label.text = tr("SIDE_DARK") if side == CardDefs.Side.DARK else tr("SIDE_LIGHT")
 	_dir_label.text = tr("DIR_CLOCKWISE") if int(v["direction"]) == 1 else tr("DIR_COUNTER")

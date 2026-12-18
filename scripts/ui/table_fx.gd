@@ -88,7 +88,13 @@ func flip_burst(center_global: Vector2, to_dark: bool) -> void:
 	tt.tween_callback(title.queue_free)
 
 
+func _effects_on() -> bool:
+	return bool(GameSettings.get_value("graphics", "particles"))
+
+
 func confetti() -> void:
+	if not _effects_on():
+		return
 	var p := CPUParticles2D.new()
 	p.position = Vector2(size.x / 2.0, -20)
 	p.amount = 220
@@ -116,6 +122,8 @@ func confetti() -> void:
 
 
 func _sparks(center_global: Vector2, colors: Array[Color], amount: int, life: float) -> void:
+	if not _effects_on():
+		return
 	var p := CPUParticles2D.new()
 	p.position = center_global - global_position
 	p.amount = amount

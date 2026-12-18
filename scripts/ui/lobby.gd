@@ -16,6 +16,7 @@ var _bubbles := {} # key -> Label
 
 func _ready() -> void:
 	var m := UiKit.setup_screen(self)
+	AudioManager.play_music("menu")
 	var root := UiKit.vbox(24)
 	m.add_child(root)
 

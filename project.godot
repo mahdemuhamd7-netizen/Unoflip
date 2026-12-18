@@ -7,9 +7,9 @@ config_version=5
 
 config/name="FLIPSIDE"
 config/description="Double-sided card game (light / dark side) for Android."
-config/version="0.3.0"
+config/version="0.5.0"
 config/features=PackedStringArray("4.5", "Mobile")
-run/main_scene="res://scenes/multiplayer/online_menu.tscn"
+run/main_scene="res://scenes/main_menu/main_menu.tscn"
 config/icon="res://icon.svg"
 
 [autoload]

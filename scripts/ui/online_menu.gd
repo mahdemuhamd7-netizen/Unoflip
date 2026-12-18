@@ -20,12 +20,18 @@ var _action_buttons: Array[Button] = []
 
 func _ready() -> void:
 	var m := UiKit.setup_screen(self)
+	AudioManager.play_music("menu")
 	var root := UiKit.vbox(24)
 	m.add_child(root)
 
 	# Header
 	var header := UiKit.hbox()
 	root.add_child(header)
+	var back := UiKit.button(tr("BACK"), UiKit.SURFACE_STRONG, 160)
+	back.pressed.connect(func() -> void:
+		if not Net.in_room():
+			get_tree().change_scene_to_file("res://scenes/main_menu/main_menu.tscn"))
+	header.add_child(back)
 	var title := UiKit.label(tr("ONLINE_TITLE"), 54, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
 	header.add_child(title)
 	header.add_child(UiKit.spacer())

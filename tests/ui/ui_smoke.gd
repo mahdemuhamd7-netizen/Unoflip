@@ -60,6 +60,15 @@ func _scene_name() -> String:
 
 
 func _run() -> void:
+	# Main menu first (screenshot), then the online flow.
+	var mm: Node = load("res://scenes/main_menu/main_menu.tscn").instantiate()
+	get_tree().root.add_child(mm)
+	await _wait_s(2.0)
+	await _shot_now("0_main_menu")
+	mm.get("_settings").visible = true
+	await _wait_s(0.3)
+	await _shot_now("0b_settings")
+	mm.queue_free()
 	# This node is the launched scene; hand "current scene" to the menu so
 	# later scene changes replace the menu and not the test itself.
 	var menu: Node = load("res://scenes/multiplayer/online_menu.tscn").instantiate()

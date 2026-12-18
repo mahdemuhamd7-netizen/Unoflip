@@ -7,7 +7,7 @@ uniform vec2 card_size = vec2(140.0, 210.0);
 uniform float rot_y = 0.0;   // radians, turn around the vertical axis (flip)
 uniform float rot_x = 0.0;   // radians, lean back / forward
 uniform float perspective = 1100.0;
-uniform float gloss = 0.28;
+uniform float gloss = 0.13;
 uniform float lift = 0.0;    // 0..1, brightens a lifted card slightly
 
 varying vec2 local_uv;
@@ -33,7 +33,8 @@ void fragment() {
 	float light = mix(0.62, 1.0, facing) + lift * 0.06;
 	// Sheen: a soft diagonal band that moves with the tilt, like a laminated card.
 	float band = local_uv.x * 0.9 + local_uv.y * 0.55 - 0.35 + rot_y * 0.55 - rot_x * 0.35;
-	float sheen = smoothstep(0.30, 0.42, band) * (1.0 - smoothstep(0.46, 0.66, band));
+	float sheen = smoothstep(0.34, 0.42, band) * (1.0 - smoothstep(0.44, 0.56, band));
+	sheen += 0.35 * smoothstep(0.0, 0.25, local_uv.y) * (1.0 - smoothstep(0.25, 0.5, local_uv.y)) * (1.0 - local_uv.x);
 	// Fine paper grain so flat colors look printed, not digital.
 	float grain = fract(sin(dot(floor(local_uv * card_size * 0.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
 	col.rgb = col.rgb * light + vec3(sheen * gloss) + vec3(grain * 0.025);

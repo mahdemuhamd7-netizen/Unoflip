@@ -46,6 +46,18 @@ var shadow_strength: float = 1.0:
 
 var _mat := ShaderMaterial.new()
 
+static var _card_font: FontVariation
+
+
+## Heavy, slightly slanted cut of Cairo for card numbers and indices.
+static func card_font() -> Font:
+	if _card_font == null:
+		var ts := TextServerManager.get_primary_interface()
+		_card_font = FontVariation.new()
+		_card_font.base_font = load("res://assets/fonts/Cairo.ttf")
+		_card_font.variation_opentype = {ts.name_to_tag("wght"): 1000, ts.name_to_tag("slnt"): 11}
+	return _card_font
+
 
 func _init(w: float = 132.0) -> void:
 	custom_minimum_size = Vector2(w, w * 1.5)
@@ -125,7 +137,9 @@ func _draw() -> void:
 	# Colored body with a printed gradient.
 	var body := rect.grow(-w * 0.06)
 	var body_base := base if color != CardDefs.CardColor.WILD else Color("#17141f")
-	_gradient_round_rect(body, radius * 0.7, body_base.lightened(0.18), body_base.darkened(0.2))
+	_gradient_round_rect(body, radius * 0.7, body_base.lightened(0.2), body_base.darkened(0.22))
+	# Embossed edge: light on the top-left, darker on the bottom-right.
+	_round_rect_outline(body.grow(-1.5), radius * 0.65, Color(1, 1, 1, 0.35), 2.0)
 
 	# Center oval, tilted, with an inner shadow.
 	var center := body.get_center()
@@ -134,18 +148,22 @@ func _draw() -> void:
 		_draw_wild_quadrants(center, radii, dark)
 	else:
 		draw_colored_polygon(_ellipse(center + Vector2(0, h * 0.012), radii, -0.45), Color(0, 0, 0, 0.25))
-		var oval_col := Color("#fbfaff") if not dark else Color("#15121e")
-		draw_colored_polygon(_ellipse(center, radii, -0.45), oval_col)
+		var oval := _ellipse(center, radii, -0.45)
+		var oc := PackedColorArray()
+		for pt in oval:
+			var t := clampf((pt.y - (center.y - radii.y)) / (radii.y * 2.0), 0.0, 1.0)
+			oc.append(Color("#ffffff").lerp(Color("#e6e3ee"), t) if not dark else Color("#1d1928").lerp(Color("#0b0910"), t))
+		draw_polygon(oval, oc)
 		draw_polyline(_closed(_ellipse(center, radii, -0.45)), Color(body_base.darkened(0.35), 0.45), maxf(1.0, w * 0.012), true)
 
 	var ink := base if color != CardDefs.CardColor.WILD else Color.WHITE
 	if dark and color != CardDefs.CardColor.WILD:
 		ink = base.lightened(0.18)
-	var font := get_theme_default_font()
+	var font := card_font()
 	_draw_symbol(kind, number, center, body, ink, font, int(h * 0.31), dark)
 
 	# Corner indices, top-left and upside-down bottom-right like a real card.
-	var cs := h * 0.115
+	var cs := h * 0.13
 	_draw_corner(kind, number, body.position + Vector2(w * 0.05, 0), cs, font)
 	draw_set_transform(body.end, PI, Vector2.ONE)
 	_draw_corner(kind, number, Vector2(w * 0.05, 0), cs, font)
@@ -186,35 +204,47 @@ func _draw_corner(kind: int, number: int, top_left: Vector2, cs: float, font: Fo
 
 
 func _draw_symbol(kind: int, number: int, c: Vector2, body: Rect2, ink: Color, font: Font, fs: int, dark: bool) -> void:
-	var r := body.size.x * 0.26
-	var shadow := Color(0, 0, 0, 0.5) if not dark else Color(0, 0, 0, 0.85)
+	var r := body.size.x * 0.3
 	match kind:
 		K.NUMBER:
 			var t := str(number)
-			_text_centered(t, c, ink, font, fs)
+			_text_centered(t, c, ink, font, int(fs * 1.12), dark)
 			if number == 6 or number == 9:
 				# Underline so 6 and 9 can't be confused upside-down.
 				var tw := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				draw_line(c + Vector2(-tw * 0.4, fs * 0.45), c + Vector2(tw * 0.4, fs * 0.45), ink, fs * 0.06, true)
+				var y := fs * 0.52
+				draw_line(c + Vector2(-tw * 0.42, y), c + Vector2(tw * 0.38, y), Color(0, 0, 0, 0.8), fs * 0.1, true)
+				draw_line(c + Vector2(-tw * 0.42, y), c + Vector2(tw * 0.38, y), ink, fs * 0.065, true)
 		K.DRAW_ONE, K.DRAW_FIVE:
-			_mini_cards(c + Vector2(0, -r * 0.15), r, ink, shadow, 1 if kind == K.DRAW_ONE else 3)
-			_text_centered(_corner_text(kind, number), c + Vector2(0, r * 0.85), ink, font, int(fs * 0.45))
+			_icon(func(o: Vector2, col: Color) -> void: _mini_cards(c + o + Vector2(0, -r * 0.18), r, col, 1 if kind == K.DRAW_ONE else 3), r, ink, dark)
+			_text_centered(_corner_text(kind, number), c + Vector2(0, r * 0.78), ink, font, int(fs * 0.5), dark)
 		K.WILD_DRAW_TWO, K.WILD_DRAW_COLOR:
-			_text_centered(_corner_text(kind, number), c, Color.WHITE, font, int(fs * 0.8))
+			_text_centered(_corner_text(kind, number), c, Color.WHITE, font, int(fs * 0.9), dark)
 		K.SKIP:
-			_skip_icon(c + Vector2(r * 0.07, r * 0.09), r, shadow)
-			_skip_icon(c, r, ink)
+			_icon(func(o: Vector2, col: Color) -> void: _skip_icon(c + o, r, col), r, ink, dark)
 		K.SKIP_EVERYONE:
-			for col in [shadow, ink]:
-				var o := Vector2(r * 0.07, r * 0.09) if col == shadow else Vector2.ZERO
-				_skip_icon(c + o + Vector2(-r * 0.35, -r * 0.3), r * 0.7, col)
-				_skip_icon(c + o + Vector2(r * 0.35, r * 0.3), r * 0.7, col)
+			_icon(func(o: Vector2, col: Color) -> void:
+				_skip_icon(c + o + Vector2(-r * 0.33, -r * 0.3), r * 0.72, col)
+				_skip_icon(c + o + Vector2(r * 0.33, r * 0.3), r * 0.72, col), r, ink, dark)
 		K.REVERSE:
-			_reverse_icon(c + Vector2(r * 0.07, r * 0.09), r, shadow)
-			_reverse_icon(c, r, ink)
+			_icon(func(o: Vector2, col: Color) -> void: _reverse_icon(c + o, r, col), r, ink, dark)
 		K.FLIP:
-			_flip_icon(c + Vector2(r * 0.07, r * 0.09), r, shadow)
-			_flip_icon(c, r, ink)
+			_icon(func(o: Vector2, col: Color) -> void: _flip_icon(c + o, r, col), r, ink, dark)
+
+
+## Draws an icon like printed ink: drop shadow, a black keyline all around,
+## the colored fill, and on the dark side a soft neon glow.
+func _icon(fn: Callable, r: float, ink: Color, dark: bool) -> void:
+	if dark:
+		for k in 3:
+			var g := r * (0.16 - k * 0.04)
+			for i in 10:
+				fn.call(Vector2.from_angle(TAU * i / 10.0) * g, Color(ink, 0.07))
+	fn.call(Vector2(r * 0.07, r * 0.09), Color(0, 0, 0, 0.45))
+	var w := r * 0.055
+	for i in 8:
+		fn.call(Vector2.from_angle(TAU * i / 8.0) * w, Color(0, 0, 0, 0.85))
+	fn.call(Vector2.ZERO, ink)
 
 
 func _text(font: Font, pos: Vector2, t: String, fs: int, col: Color) -> void:
@@ -223,26 +253,33 @@ func _text(font: Font, pos: Vector2, t: String, fs: int, col: Color) -> void:
 	draw_string(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
 
 
-## Big center text: dark outline + offset shadow, like printed ink.
-func _text_centered(t: String, c: Vector2, col: Color, font: Font, fs: int) -> void:
+## Big center text: neon glow (dark side), offset shadow, black keyline.
+func _text_centered(t: String, c: Vector2, col: Color, font: Font, fs: int, dark: bool = false) -> void:
 	var sz := font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
 	var pos := c + Vector2(-sz.x / 2.0, fs * 0.36)
-	draw_string(font, pos + Vector2(fs * 0.04, fs * 0.05), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.45),
-		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
-	draw_string_outline(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.1)), Color(0, 0, 0, 0.75),
+	if dark:
+		for k in 3:
+			draw_string_outline(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, int(fs * (0.34 - k * 0.09)), Color(col, 0.1),
+				TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
+	draw_string_outline(font, pos + Vector2(fs * 0.045, fs * 0.055), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.12)),
+		Color(0, 0, 0, 0.4), TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
+	draw_string_outline(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, int(fs * 0.12)), Color(0, 0, 0, 0.9),
 		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
 	draw_string(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col, TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
+	# Thin highlight on the upper half of the glyphs.
+	draw_string(font, pos + Vector2(-fs * 0.012, -fs * 0.015), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.18),
+		TextServer.JUSTIFICATION_NONE, TextServer.DIRECTION_LTR)
 
 
-func _mini_cards(c: Vector2, r: float, ink: Color, shadow: Color, count: int) -> void:
-	var cw := r * 0.6
+func _mini_cards(c: Vector2, r: float, col: Color, count: int) -> void:
+	var cw := r * 0.62
 	var ch := cw * 1.45
 	for i in count:
-		var off := Vector2((i - (count - 1) / 2.0) * cw * 0.5, -(count - 1 - i) * cw * 0.15)
+		var off := Vector2((i - (count - 1) / 2.0) * cw * 0.42, -(count - 1 - i) * cw * 0.14)
 		var rr := Rect2(c + off - Vector2(cw, ch) / 2.0, Vector2(cw, ch))
-		_round_rect(Rect2(rr.position + Vector2(2, 3), rr.size), cw * 0.15, shadow)
-		_round_rect(rr, cw * 0.15, ink)
-		_round_rect_outline(rr, cw * 0.15, Color(1, 1, 1, 0.9), 2.0)
+		_round_rect(rr, cw * 0.16, col)
+		if col.a > 0.9 and col != Color(0, 0, 0, 0.85):
+			_round_rect_outline(rr.grow(-cw * 0.08), cw * 0.1, Color(1, 1, 1, 0.75), maxf(1.5, cw * 0.05))
 
 
 func _skip_icon(c: Vector2, r: float, col: Color) -> void:

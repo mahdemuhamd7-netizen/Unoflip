@@ -17,6 +17,13 @@ var _players: Array[AudioStreamPlayer] = []
 var _next := 0
 var _last_played := {}
 
+# --- Music: two players for crossfades. light/dark share tempo and length,
+# so switching sides keeps the beat (same playback position).
+const MUSIC_DIR := "res://assets/music/"
+var _music_a: AudioStreamPlayer
+var _music_b: AudioStreamPlayer
+var _music_current := ""
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -28,6 +35,8 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_load_sounds()
+	_music_a = _make_music_player()
+	_music_b = _make_music_player()
 	apply_volumes()
 	GameSettings.changed.connect(func(section: String, _k: String, _v: Variant) -> void:
 		if section == "audio":
@@ -134,6 +143,63 @@ func play_event(e: Dictionary, me: int) -> void:
 			play("round_over")
 		GameEvent.GAME_OVER:
 			play("win" if int(e.get("winner", -1)) == me else "lose")
+
+
+func _make_music_player() -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = "Music"
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
+
+func _music_stream(track: String) -> AudioStream:
+	var path := MUSIC_DIR + track + ".ogg"
+	if not ResourceLoader.exists(path):
+		return null
+	var st: AudioStream = load(path)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	return st
+
+
+## Plays a music loop ("menu", "light", "dark") with a crossfade.
+## keep_position: continue from the same point (light <-> dark switch).
+func play_music(track: String, fade: float = 1.2, keep_position: bool = false) -> void:
+	if track == _music_current:
+		return
+	var st := _music_stream(track)
+	if st == null:
+		return
+	var from_pos := _music_a.get_playback_position() if _music_a.playing else 0.0
+	# Swap players: B becomes the new one.
+	var old := _music_a
+	_music_a = _music_b
+	_music_b = old
+	_music_a.stream = st
+	_music_a.volume_db = -40.0
+	_music_a.play(fmod(from_pos, st.get_length()) if keep_position and st.get_length() > 0.0 else 0.0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_music_a, "volume_db", 0.0, fade).set_trans(Tween.TRANS_SINE)
+	if old.playing:
+		tw.tween_property(old, "volume_db", -60.0, fade).set_trans(Tween.TRANS_SINE)
+		tw.chain().tween_callback(old.stop)
+	_music_current = track
+
+
+func stop_music(fade: float = 1.0) -> void:
+	_music_current = ""
+	for p in [_music_a, _music_b]:
+		if p.playing:
+			var tw := create_tween()
+			tw.tween_property(p, "volume_db", -60.0, fade)
+			tw.tween_callback(p.stop)
+
+
+## Game music follows the side of the deck.
+func play_side_music(dark: bool) -> void:
+	var track := "dark" if dark else "light"
+	play_music(track, 0.9, _music_current == "light" or _music_current == "dark")
 
 
 func _on_node_added(n: Node) -> void:

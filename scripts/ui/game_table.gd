@@ -9,15 +9,16 @@ const C := CardDefs.CardColor
 
 var _bg: BackgroundView
 var _opponents: HBoxContainer
-var _draw_card: CardView
-var _discard_card: CardView
+var _deck: PileView
+var _discard: PileView
+var _fx: TableFx
 var _color_ring: Panel
 var _side_label: Label
 var _dir_label: Label
 var _turn_label: Label
 var _timer_bar: ProgressBar
 var _log_label: Label
-var _hand_box: HBoxContainer
+var _hand: HandFan
 var _draw_btn: Button
 var _pass_btn: Button
 var _last_btn: Button
@@ -35,6 +36,8 @@ var _pending_wild: int = -1
 var _seat_widgets := {} # seat -> {avatar, count, backs, bubble, tag, catch}
 var _last_side := -1
 var _log_lines: Array[String] = []
+var _hold_discard := 0
+var _last_round := -1
 
 
 func _ready() -> void:
@@ -63,7 +66,7 @@ func _ready() -> void:
 	# Opponents
 	_opponents = UiKit.hbox(18)
 	_opponents.alignment = BoxContainer.ALIGNMENT_CENTER
-	_opponents.custom_minimum_size.y = 230
+	_opponents.custom_minimum_size.y = 200
 	root.add_child(_opponents)
 
 	# Center: piles + info
@@ -71,19 +74,17 @@ func _ready() -> void:
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(center)
-	_draw_card = CardView.new(150)
-	_draw_card.interactive = true
-	_draw_card.pressed.connect(func(_id: int) -> void: _send_type(GameAction.DRAW))
-	center.add_child(_draw_card)
+	_deck = PileView.new(150, true)
+	_deck.pressed.connect(func() -> void: _send_type(GameAction.DRAW))
+	center.add_child(_deck)
 	var ring_holder := CenterContainer.new()
 	_color_ring = Panel.new()
-	_color_ring.custom_minimum_size = Vector2(250, 300)
+	_color_ring.custom_minimum_size = Vector2(300, 320)
 	ring_holder.add_child(_color_ring)
-	var ring_center := CenterContainer.new()
-	ring_center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_color_ring.add_child(ring_center)
-	_discard_card = CardView.new(170)
-	ring_center.add_child(_discard_card)
+	_discard = PileView.new(170, false)
+	_discard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_discard.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_color_ring.add_child(_discard)
 	center.add_child(ring_holder)
 	var info := UiKit.vbox(10)
 	info.custom_minimum_size.x = 380
@@ -105,15 +106,11 @@ func _ready() -> void:
 	# Hand + actions
 	var bottom := UiKit.hbox(18)
 	root.add_child(bottom)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size.y = 250
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	bottom.add_child(scroll)
-	_hand_box = UiKit.hbox(-30)
-	_hand_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hand_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_hand_box)
+	_hand = HandFan.new(150, true)
+	_hand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hand.custom_minimum_size.y = 262
+	_hand.card_pressed.connect(_on_card_pressed)
+	bottom.add_child(_hand)
 	var actions := UiKit.vbox(12)
 	actions.custom_minimum_size.x = 300
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -129,6 +126,8 @@ func _ready() -> void:
 	actions.add_child(_pass_btn)
 	bottom.add_child(actions)
 
+	_fx = TableFx.new()
+	add_child(_fx)
 	_build_color_picker()
 	_build_chat_panel()
 	_build_result_panel()
@@ -164,12 +163,30 @@ func _process(_dt: float) -> void:
 # ===========================================================================
 
 func _on_update(events: Array, view: Dictionary, full: bool) -> void:
+	var me := int(view.get("you", -1))
+	# Where things are *before* the screen changes: flights start from here.
+	var hand_rects := {}
+	for cv in _hand.cards():
+		hand_rects[cv.card_id] = _hand.global_rect_of(cv.card_id)
+	var pile_rects := [_deck.top_global_rect(), _discard.top_global_rect()]
+	var seat_rects := {}
+	for seat in _seat_widgets:
+		seat_rects[seat] = (_seat_widgets[seat]["avatar"] as Control).get_global_rect()
+	var side_before := _last_side if _last_side != -1 else int(view.get("side", 0))
 	for e in events:
 		_describe(e, view)
-		AudioManager.play_event(e, int(view.get("you", -1)))
+		AudioManager.play_event(e, me)
+	if full:
+		_hold_discard = 0
+	else:
+		for e in events:
+			if e["type"] == GameEvent.CARD_PLAYED:
+				_hold_discard += 1
 	_render(view)
 	if full:
 		_pending_wild = -1
+	else:
+		_animate(events, view, me, hand_rects, seat_rects, side_before, pile_rects)
 
 
 func _render(v: Dictionary) -> void:
@@ -185,13 +202,17 @@ func _render(v: Dictionary) -> void:
 	_side_label.text = tr("SIDE_DARK") if side == CardDefs.Side.DARK else tr("SIDE_LIGHT")
 	_dir_label.text = tr("DIR_CLOCKWISE") if int(v["direction"]) == 1 else tr("DIR_COUNTER")
 
-	# Piles: the draw pile shows its top card's other side, like the real deck.
-	_draw_card.side = CardDefs.other_side(side)
-	_draw_card.face = v.get("draw_top_back", {})
-	_discard_card.side = side
-	_discard_card.face = v.get("top_face", {})
+	var round_no := int(v.get("round_number", 0))
+	var reset_pile := round_no != _last_round
+	_last_round = round_no
+	if _hold_discard == 0:
+		var top: Dictionary = v.get("top_face", {})
+		_discard.push_card(top, side, reset_pile or _discard.top_face().is_empty() or side != int(_discard.get_meta("side", side)))
+		_discard.set_meta("side", side)
 	var active := int(v.get("active_color", C.WILD))
-	var ring := UiKit.style(Color(CardDefs.COLOR_VALUES[active], 0.35), 40, 6, CardDefs.COLOR_VALUES[active])
+	var ring := UiKit.style(Color(CardDefs.COLOR_VALUES[active], 0.22), 170, 6, Color(CardDefs.COLOR_VALUES[active], 0.9))
+	ring.shadow_color = Color(CardDefs.COLOR_VALUES[active], 0.45)
+	ring.shadow_size = 40
 	_color_ring.add_theme_stylebox_override("panel", ring)
 
 	var legal: Array = v.get("legal", [])
@@ -201,7 +222,8 @@ func _render(v: Dictionary) -> void:
 		has[a["type"]] = true
 		if a["type"] == GameAction.PLAY:
 			playable[int(a["card_id"])] = true
-	_draw_card.playable = has.has(GameAction.DRAW)
+	# The draw pile shows its top card's other side, like the real deck.
+	_deck.set_deck(v.get("draw_top_back", {}), CardDefs.other_side(side), int(v.get("draw_count", 0)), has.has(GameAction.DRAW))
 	_draw_btn.visible = has.has(GameAction.DRAW)
 	_pass_btn.visible = has.has(GameAction.PASS)
 	_last_btn.visible = has.has(GameAction.CALL_LAST_CARD)
@@ -275,19 +297,12 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 		else:
 			tag.text = str(int(s["score"])) + " " + tr("POINTS")
 			tag.add_theme_color_override("font_color", UiKit.MUTED)
-		var backs: HBoxContainer = w["backs"]
+		var backs: HandFan = w["backs"]
 		var faces: Array = s.get("backs", [])
-		var shown := mini(faces.size(), 8)
-		while backs.get_child_count() > shown:
-			var c := backs.get_child(backs.get_child_count() - 1)
-			backs.remove_child(c)
-			c.queue_free()
-		while backs.get_child_count() < shown:
-			backs.add_child(CardView.new(34))
-		for i in shown:
-			var bc := backs.get_child(i) as CardView
-			bc.side = CardDefs.other_side(int(v["side"]))
-			bc.face = faces[i]
+		var entries := []
+		for i in mini(faces.size(), 12):
+			entries.append({"face": faces[i]})
+		backs.set_cards(entries, CardDefs.other_side(int(v["side"])), false)
 		(w["catch"] as Button).visible = can_catch and vulnerable == seat
 
 
@@ -309,13 +324,19 @@ func _make_seat(seat: int) -> Control:
 	var count := UiKit.label("", 34, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
 	nv.add_child(count)
 	row.add_child(nv)
-	var backs := UiKit.hbox(-14)
-	v.add_child(backs)
-	var tag := UiKit.label("", 20, UiKit.MUTED)
-	v.add_child(tag)
+	# Chat bubble floats over the panel instead of taking layout space.
 	var bubble := UiKit.label("", 34, UiKit.ACCENT)
 	bubble.modulate.a = 0.0
-	v.add_child(bubble)
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.top_level = false
+	p.add_child(bubble)
+	var backs := HandFan.new(40, false)
+	backs.custom_minimum_size = Vector2(230, 92)
+	backs.max_spread_deg = 40.0
+	v.add_child(backs)
+	var tag := UiKit.label("", 20, UiKit.MUTED)
+	tag.custom_minimum_size.y = 26
+	v.add_child(tag)
 	var catch_btn := UiKit.button(tr("CATCH"), UiKit.BAD)
 	catch_btn.custom_minimum_size.y = 56
 	catch_btn.add_theme_font_size_override("font_size", 24)
@@ -329,25 +350,10 @@ func _make_seat(seat: int) -> Control:
 
 
 func _render_hand(hand: Array, playable: Dictionary) -> void:
-	var n := hand.size()
-	_hand_box.add_theme_constant_override("separation", -30 if n <= 10 else -70)
-	while _hand_box.get_child_count() > n:
-		var c := _hand_box.get_child(_hand_box.get_child_count() - 1)
-		_hand_box.remove_child(c)
-		c.queue_free()
-	while _hand_box.get_child_count() < n:
-		var cv := CardView.new(140)
-		cv.interactive = true
-		cv.pressed.connect(_on_card_pressed)
-		_hand_box.add_child(cv)
-	var my_turn := not playable.is_empty()
-	for i in n:
-		var cv: CardView = _hand_box.get_child(i)
-		cv.card_id = int(hand[i]["id"])
-		cv.side = int(_view["side"])
-		cv.face = hand[i]["face"]
-		cv.playable = playable.has(cv.card_id)
-		cv.dimmed = my_turn and not cv.playable
+	var entries := []
+	for h in hand:
+		entries.append({"id": int(h["id"]), "face": h["face"], "playable": playable.has(int(h["id"]))})
+	_hand.set_cards(entries, int(_view["side"]), not playable.is_empty())
 
 
 func _on_card_pressed(id: int) -> void:
@@ -365,6 +371,107 @@ func _on_card_pressed(id: int) -> void:
 				Net.send_action(GameAction.play(0, id))
 			return
 	AudioManager.play("error")
+
+
+# ===========================================================================
+# Animations
+# ===========================================================================
+
+func _seat_card_rect(seat_rect: Rect2) -> Rect2:
+	var sz := Vector2(70, 105)
+	return Rect2(seat_rect.get_center() - sz / 2.0, sz)
+
+
+func _animate(events: Array, view: Dictionary, me: int, hand_rects: Dictionary, seat_rects: Dictionary, side_before: int, pile_rects: Array) -> void:
+	var deck_rect: Rect2 = pile_rects[0]
+	var discard_rect: Rect2 = pile_rects[1]
+	var cur_side := side_before
+	var delay := 0.0
+	var hand_ids := {}
+	for h in view["seats"][me].get("hand", []):
+		hand_ids[int(h["id"])] = h["face"]
+	for e in events:
+		match str(e["type"]):
+			GameEvent.CARD_PLAYED:
+				var p := int(e["player"])
+				var face: Dictionary = e["face"]
+				var is_flip := int(face.get("k", -1)) == CardDefs.Kind.FLIP
+				var from: Rect2 = hand_rects.get(int(e["card_id"]), Rect2()) if p == me else Rect2()
+				if from.size == Vector2.ZERO:
+					from = _seat_card_rect(seat_rects.get(p, Rect2(size / 2.0, Vector2.ZERO)))
+				var dur := 0.42 if p == me else 0.55
+				# Opponents' cards spin over in the air as they are revealed.
+				_fx.fly(face, cur_side, from, discard_rect, dur, face if p != me else {}, cur_side, randf_range(-0.3, 0.3), delay)
+				get_tree().create_timer(delay + dur).timeout.connect(_land_on_discard.bind(face, cur_side, is_flip))
+				delay += 0.2
+			GameEvent.CARD_DRAWN, GameEvent.CARD_DEALT:
+				var p := int(e["player"])
+				var back: Dictionary = e.get("back", {})
+				var dealt: bool = e["type"] == GameEvent.CARD_DEALT
+				var dur := 0.3 if dealt else 0.42
+				if p == me and hand_ids.has(int(e["card_id"])):
+					var cid := int(e["card_id"])
+					var target := _hand.global_rect_of(cid)
+					var cv := _hand.card_by_id(cid)
+					if cv != null:
+						cv.modulate.a = 0.0
+						var tw := cv.create_tween()
+						tw.tween_interval(delay + dur)
+						tw.tween_property(cv, "modulate:a", 1.0, 0.05)
+					# Your card leaves the deck showing its other side, then turns over.
+					_fx.fly(back, CardDefs.other_side(cur_side), deck_rect, target, dur, hand_ids[cid], cur_side, 0.0, delay)
+				else:
+					var to := _seat_card_rect(seat_rects.get(p, Rect2(Vector2(size.x / 2.0, 0), Vector2.ZERO)))
+					_fx.fly(back, CardDefs.other_side(cur_side), deck_rect, to, dur, {}, -1, 0.0, delay)
+				delay += 0.035 if dealt else 0.09
+			GameEvent.FLIPPED:
+				cur_side = int(e["side"])
+				get_tree().create_timer(delay + 0.4).timeout.connect(_flip_moment.bind(cur_side == CardDefs.Side.DARK))
+				delay += 0.7
+			GameEvent.TURN_CHANGED:
+				if int(e["player"]) == me:
+					get_tree().create_timer(delay + 0.1).timeout.connect(_hand.wave)
+			GameEvent.ROUND_OVER, GameEvent.GAME_OVER:
+				if int(e["winner"]) == me:
+					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
+
+
+func _land_on_discard(face: Dictionary, side: int, was_flip: bool) -> void:
+	_hold_discard = maxi(0, _hold_discard - 1)
+	if was_flip and not _view.is_empty():
+		# The pile was turned over: the old bottom card is now on top.
+		_discard.push_card(_view.get("top_face", {}), int(_view["side"]), true)
+	else:
+		_discard.push_card(face, side)
+	if _hold_discard == 0 and not _view.is_empty():
+		_discard.push_card(_view.get("top_face", {}), int(_view["side"]))
+	var top := _discard.top_card()
+	top.scale = Vector2(1.12, 1.12)
+	top.create_tween().tween_property(top, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## FLIP: flash + shock ring, then every card on the table turns over in 3D.
+func _flip_moment(to_dark: bool) -> void:
+	_fx.flip_burst(_discard.top_global_rect().get_center(), to_dark)
+	var cards := _hand.cards()
+	for i in cards.size():
+		var cv := cards[i]
+		cv.tilt_y = 90.0
+		var tw := cv.create_tween()
+		tw.tween_interval(0.05 + i * 0.05)
+		tw.tween_property(cv, "tilt_y", 0.0, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for pile in [_discard.top_card(), _deck.top_card()]:
+		var c: CardView = pile
+		c.tilt_y = -90.0
+		c.create_tween().tween_property(c, "tilt_y", 0.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for seat in _seat_widgets:
+		var fan: HandFan = _seat_widgets[seat]["backs"]
+		for i in fan.cards().size():
+			var c := fan.cards()[i]
+			c.tilt_y = 90.0
+			var tw := c.create_tween()
+			tw.tween_interval(i * 0.03)
+			tw.tween_property(c, "tilt_y", 0.0, 0.3)
 
 
 # ===========================================================================

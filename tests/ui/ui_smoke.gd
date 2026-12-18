@@ -98,20 +98,52 @@ func _run() -> void:
 	# Host starts -> table
 	other.start_game()
 	_check(await _wait(func() -> bool: return _scene_name() == "OnlineTable"), "table opens")
-	await _frames(10)
+	await _wait_s(2.2) # deal animation
 	await _shot("3_table")
-	# Play a few turns from all three seats through the real UI flow.
+	# Play through the real UI flow and photograph animations mid-air.
 	var players: Array = [Net, other, third]
-	for i in 40:
+	var got_flight := false
+	var got_flip := false
+	for i in 200:
+		var acted := false
 		for p in players:
 			var legal: Array = p.view.get("legal", [])
 			for a in legal:
 				if a["type"] in [GameAction.PLAY, GameAction.DRAW, GameAction.CHOOSE_COLOR, GameAction.PASS]:
+					var side_before := int(Net.view.get("side", 0))
 					p.send_action(a)
+					acted = true
+					if not got_flight and a["type"] == GameAction.PLAY and p != Net:
+						got_flight = true
+						await _wait_s(0.22)
+						var fx: Node = get_tree().current_scene.get("_fx")
+						if fx != null:
+							for ch in fx.get_children():
+								if ch is Control:
+									_check(Rect2(Vector2(-200, -200), Vector2(2320, 1480)).has_point(ch.position), "flying card on screen: %s" % ch.position)
+						await _shot_now("4_card_in_flight")
 					break
-		await _frames(6)
-		if int(Net.view.get("side", 0)) == CardDefs.Side.DARK:
+			if acted:
+				break
+		await _wait_s(0.15)
+		if not got_flip and int(Net.view.get("side", 0)) == CardDefs.Side.DARK:
+			got_flip = true
+			await _wait_s(0.5)
+			await _shot_now("5_flip_moment")
+			await _wait_s(1.6)
+			await _shot_now("6_dark_side")
+		if got_flip and got_flight:
 			break
-	await _frames(20)
-	await _shot("4_table_later")
 	_check(Net.in_match(), "still in match after several turns")
+
+
+func _wait_s(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _shot_now(name: String) -> void:
+	if shots_dir == "" or DisplayServer.get_name() == "headless":
+		return
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(shots_dir.path_join(name + ".png"))
+	print("  shot " + name)

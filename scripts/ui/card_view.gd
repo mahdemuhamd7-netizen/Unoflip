@@ -35,6 +35,12 @@ var tilt_x: float = 0.0:
 	set(v):
 		tilt_x = v
 		_mat.set_shader_parameter("rot_x", deg_to_rad(v))
+## Camera distance for the 3D tilt, in card heights: smaller = stronger
+## perspective (cards lying on the table use a short one).
+var depth: float = 0.0:
+	set(v):
+		depth = v
+		_mat.set_shader_parameter("perspective", maxf(200.0, custom_minimum_size.y * v) if v > 0.0 else 1100.0)
 var tilt_y: float = 0.0:
 	set(v):
 		tilt_y = v

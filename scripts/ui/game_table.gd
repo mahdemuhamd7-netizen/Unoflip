@@ -122,6 +122,8 @@ func _ready() -> void:
 	var bottom := UiKit.hbox(18)
 	root.add_child(bottom)
 	_hand = HandFan.new(150, true)
+	_hand.depth = 4.0
+	_hand.rest_tilt = -8.0
 	_hand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hand.custom_minimum_size.y = 262
 	_hand.card_pressed.connect(_on_card_pressed)
@@ -425,6 +427,9 @@ func _make_seat(seat: int, spot: String) -> Control:
 	var fan_size := Vector2(SEAT_CARD_W * 3.4, SEAT_CARD_W * 1.5 + 24)
 	var backs := HandFan.new(SEAT_CARD_W, false)
 	backs.max_spread_deg = 40.0
+	# Their cards lie on the table: leaned back in 3D, like the real game.
+	backs.depth = 2.6
+	backs.rest_tilt = -42.0
 	backs.arc_drop = 0.7
 	backs.custom_minimum_size = Vector2.ZERO
 	backs.size = fan_size

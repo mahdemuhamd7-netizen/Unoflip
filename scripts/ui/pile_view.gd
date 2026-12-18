@@ -23,6 +23,9 @@ func _init(w: float = 160.0, deck: bool = false) -> void:
 		var cv := CardView.new(w)
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cv.pivot_offset = cv.size / 2.0
+		# Lying on the table, seen at an angle.
+		cv.depth = 3.2
+		cv.tilt_x = -26.0
 		cv.visible = false
 		add_child(cv)
 		_cards.append(cv)

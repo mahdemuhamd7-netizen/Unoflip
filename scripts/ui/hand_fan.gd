@@ -12,6 +12,10 @@ var card_width: float = 140.0
 var interactive: bool = true
 var max_spread_deg: float = 34.0
 var arc_drop: float = 0.9 # how strongly the outer cards dip
+## Resting 3D lean of every card: negative = lying back on the table, the
+## top edge further away (opponents' cards), 0 = held upright.
+var rest_tilt: float = 0.0
+var depth: float = 0.0
 
 var _cards: Array[CardView] = []
 var _hover: CardView
@@ -45,6 +49,8 @@ func set_cards(entries: Array, side: int, dim_unplayable: bool) -> void:
 			cv = CardView.new(card_width)
 			cv.card_id = id
 			cv.interactive = interactive
+			cv.depth = depth
+			cv.tilt_x = rest_tilt
 			cv.pivot_offset = Vector2(card_width / 2.0, card_width * 1.5 * 1.6)
 			if interactive:
 				cv.pressed.connect(_on_card_tap)
@@ -133,11 +139,11 @@ func _on_card_tap(cid: int) -> void:
 		return
 	var old := card_by_id(_selected_id)
 	if old != null:
-		old.create_tween().tween_property(old, "tilt_x", 0.0, 0.2)
+		old.create_tween().tween_property(old, "tilt_x", rest_tilt, 0.2)
 	_selected_id = cid
 	var cv := card_by_id(cid)
 	if cv != null:
-		cv.create_tween().tween_property(cv, "tilt_x", -16.0, 0.18)
+		cv.create_tween().tween_property(cv, "tilt_x", rest_tilt - 16.0, 0.18)
 	AudioManager.play("click")
 	_layout(true)
 	card_selected.emit(cid)
@@ -152,7 +158,7 @@ func clear_selection() -> void:
 func _on_hover(cv: CardView) -> void:
 	_hover = cv
 	var tw := cv.create_tween().set_parallel(true)
-	tw.tween_property(cv, "tilt_x", -14.0, 0.18)
+	tw.tween_property(cv, "tilt_x", rest_tilt - 14.0, 0.18)
 	_layout(true)
 
 
@@ -160,7 +166,7 @@ func _on_unhover(cv: CardView) -> void:
 	if _hover == cv:
 		_hover = null
 	var tw := cv.create_tween()
-	tw.tween_property(cv, "tilt_x", 0.0, 0.2)
+	tw.tween_property(cv, "tilt_x", rest_tilt, 0.2)
 	_layout(true)
 
 
@@ -170,8 +176,8 @@ func wave() -> void:
 		var cv := _cards[i]
 		var tw := cv.create_tween()
 		tw.tween_interval(i * 0.04)
-		tw.tween_property(cv, "tilt_x", -22.0, 0.15)
-		tw.tween_property(cv, "tilt_x", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(cv, "tilt_x", rest_tilt - 22.0, 0.15)
+		tw.tween_property(cv, "tilt_x", rest_tilt, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## FLIP: every card turns over one after the other.

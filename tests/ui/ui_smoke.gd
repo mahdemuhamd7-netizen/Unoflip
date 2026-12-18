@@ -162,7 +162,7 @@ func _run() -> void:
 	# Double tap: first tap only lifts the card, the second one plays it.
 	var me := int(Net.view.get("you", 0))
 	var tapped_ok := false
-	for tries in 60:
+	for tries in 120:
 		var target := -1
 		for a in Net.view.get("legal", []):
 			if a["type"] == GameAction.PLAY:

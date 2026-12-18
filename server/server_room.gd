@@ -19,7 +19,9 @@ var engine: RulesEngine
 var seat_keys: Array[String] = []  # key per seat ("" for none)
 var seat_names: Array[String] = []
 var seat_avatars: Array[int] = []
-var bot_seats := {}                # seat -> true (players who left for good)
+var bot_seats := {}                # seat -> AI level (added bots, and players who left for good)
+var _catch_at: float = -1.0
+var _catch_by: int = -1
 var in_match: bool = false
 var match_finished: bool = false
 var seq: int = 0
@@ -76,7 +78,9 @@ func remove_member(key: String, reason: String) -> void:
 		return
 	members.erase(key)
 	var s: ServerSession = server.sessions.get(key)
-	if s != null and s.room_code == code:
+	if s != null and s.is_bot():
+		server.sessions.erase(key)
+	elif s != null and s.room_code == code:
 		s.room_code = ""
 		server.send_to(s, {"t": Protocol.LEFT_ROOM, "reason": reason, "code": code})
 	if in_match:
@@ -85,7 +89,7 @@ func remove_member(key: String, reason: String) -> void:
 			_replace_with_bot(seat)
 	if host_key == key:
 		_pick_new_host()
-	if not in_match and members.is_empty():
+	if not in_match and not has_humans():
 		server.close_room(code)
 		return
 	broadcast_room_state()
@@ -95,11 +99,44 @@ func _pick_new_host() -> void:
 	host_key = ""
 	for k in members:
 		var s: ServerSession = server.sessions.get(k)
-		if s != null and s.is_connected_now():
+		if s != null and s.conn != null:
 			host_key = k
 			return
-	if not members.is_empty():
-		host_key = members[0]
+	for k in members:
+		var s: ServerSession = server.sessions.get(k)
+		if s != null and not s.is_bot():
+			host_key = k
+			return
+
+
+const BOT_NAMES := ["صقر", "نمر", "ذيب", "فهد", "شاهين", "نسر", "سبع", "باز", "ليث"]
+
+
+func add_bot(by: ServerSession, level: int) -> String:
+	if by.key != host_key:
+		return Protocol.ERR_NOT_HOST
+	if in_match:
+		return Protocol.ERR_ROOM_STARTED
+	if is_full():
+		return Protocol.ERR_ROOM_FULL
+	if is_quick:
+		return Protocol.ERR_BAD_MESSAGE
+	var b := ServerSession.new()
+	b.key = "bot-%d" % server.rng.randi()
+	var used := []
+	for k in members:
+		var m: ServerSession = server.sessions.get(k)
+		if m != null:
+			used.append(m.name)
+	var free := BOT_NAMES.filter(func(n: String) -> bool: return not used.has(n))
+	b.name = free[server.rng.randi_range(0, free.size() - 1)] if not free.is_empty() else "بوت"
+	b.avatar = server.rng.randi_range(0, Protocol.AVATAR_COUNT - 1)
+	b.bot_level = clampi(level, 0, 3)
+	b.room_code = code
+	server.sessions[b.key] = b
+	members.append(b.key)
+	broadcast_room_state()
+	return ""
 
 
 func kick(by: ServerSession, target_key: String) -> String:
@@ -174,12 +211,17 @@ func start_match(by: ServerSession) -> String:
 		seat_names.append(s.name)
 		seat_avatars.append(s.avatar)
 	bot_seats.clear()
+	for i in seat_keys.size():
+		var bs: ServerSession = server.sessions[seat_keys[i]]
+		if bs.is_bot():
+			bot_seats[i] = bs.bot_level
 	engine = RulesEngine.new()
 	var rules := RuleSet.new()
 	rules.target_score = cfg().target_score
 	var events := engine.new_match(seat_names, server.rng.randi(), rules)
 	for i in seat_keys.size():
 		engine.state.players[i].player_id = seat_keys[i]
+		engine.state.players[i].is_ai = bot_seats.has(i)
 	in_match = true
 	match_finished = false
 	seq = 0
@@ -265,7 +307,7 @@ func acting_seat() -> int:
 func _replace_with_bot(seat: int) -> void:
 	if bot_seats.has(seat):
 		return
-	bot_seats[seat] = true
+	bot_seats[seat] = AiPlayer.Level.NORMAL
 	engine.state.players[seat].is_ai = true
 	engine.state.players[seat].connected = false
 	_broadcast_status(seat_keys[seat], false, true)
@@ -281,6 +323,14 @@ func _human_seat_count() -> int:
 		if not bot_seats.has(i):
 			n += 1
 	return n
+
+
+func has_humans() -> bool:
+	for k in members:
+		var s: ServerSession = server.sessions.get(k)
+		if s != null and not s.is_bot():
+			return true
+	return false
 
 
 # ===========================================================================
@@ -308,6 +358,7 @@ func view_for(seat: int) -> Dictionary:
 		seat_info["key"] = key
 		seat_info["avatar"] = seat_avatars[i]
 		seat_info["bot"] = bot_seats.has(i)
+		seat_info["level"] = int(bot_seats.get(i, -1))
 		seat_info["connected"] = (not bot_seats.has(i)) and s != null and s.is_connected_now()
 	return v
 
@@ -421,6 +472,7 @@ func tick(t: float) -> void:
 			if r.ok:
 				_after_apply(r.events)
 		return
+	_bots_try_catch(t)
 	var seat := acting_seat()
 	if seat == -1:
 		return
@@ -434,7 +486,11 @@ func tick(t: float) -> void:
 
 
 func _auto_act(seat: int) -> void:
-	var a := AutoPlayer.choose(engine, seat)
+	var a: Dictionary = {}
+	if bot_seats.has(seat):
+		a = AiPlayer.choose(engine, seat, int(bot_seats[seat]), server.rng)
+	if a.is_empty():
+		a = AutoPlayer.choose(engine, seat)
 	if a.is_empty():
 		_reset_turn_timer()
 		return
@@ -444,6 +500,27 @@ func _auto_act(seat: int) -> void:
 	else:
 		push_error("[room %s] auto action rejected: %s" % [code, r.error])
 		_reset_turn_timer()
+
+
+## Bots notice players who forgot to call "last card" (after a human-like delay).
+func _bots_try_catch(t: float) -> void:
+	var v := engine.state.vulnerable_player
+	if v == GameState.NO_PLAYER:
+		_catch_at = -1.0
+		return
+	if _catch_at < 0.0:
+		for b in bot_seats:
+			if b != v and server.rng.randf() < AiPlayer.catch_chance(int(bot_seats[b])):
+				_catch_by = b
+				_catch_at = t + server.rng.randf_range(0.8, 2.2)
+				return
+		_catch_at = t + 999.0 # nobody noticed this time
+	elif t >= _catch_at and _catch_by >= 0 and engine.can_catch(_catch_by, v):
+		var r := engine.apply(GameAction.catch_player(_catch_by, v))
+		_catch_at = -1.0
+		_catch_by = -1
+		if r.ok:
+			_after_apply(r.events)
 
 
 func _check_disconnected(t: float) -> void:
@@ -459,7 +536,7 @@ func _check_disconnected(t: float) -> void:
 	var anyone := false
 	for k in _audience():
 		var s: ServerSession = server.sessions.get(k)
-		if s != null and s.is_connected_now():
+		if s != null and s.conn != null:
 			anyone = true
 			break
 	if anyone:

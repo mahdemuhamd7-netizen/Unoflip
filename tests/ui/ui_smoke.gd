@@ -145,6 +145,29 @@ func _run() -> void:
 			break
 	_check(Net.in_match(), "still in match after several turns")
 
+	# Single player vs computer, started from the main menu.
+	Net.leave_room()
+	await _wait_s(0.5)
+	var menu2: Node = load("res://scenes/main_menu/main_menu.tscn").instantiate()
+	get_tree().root.add_child(menu2)
+	var old := get_tree().current_scene
+	get_tree().current_scene = menu2
+	if old != null and old != menu2:
+		old.queue_free()
+	await _wait_s(0.5)
+	menu2.call("_start_solo", 3, AiPlayer.Level.HARD)
+	_check(await _wait(func() -> bool: return _scene_name() == "OnlineTable", 8.0), "solo table opens")
+	_check(Net.is_local(), "solo runs offline")
+	await _wait_s(2.5)
+	for i in 30:
+		for a in Net.view.get("legal", []):
+			if a["type"] in [GameAction.PLAY, GameAction.DRAW, GameAction.CHOOSE_COLOR, GameAction.PASS]:
+				Net.send_action(a)
+				break
+		await _wait_s(0.4)
+	await _shot_now("7_solo_vs_ai")
+	_check(Net.in_match() or int(Net.view.get("phase", 0)) >= GameState.Phase.ROUND_OVER, "solo match running")
+
 
 func _wait_s(t: float) -> void:
 	await get_tree().create_timer(t).timeout

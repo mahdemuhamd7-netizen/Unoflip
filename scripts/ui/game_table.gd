@@ -5,6 +5,7 @@ extends Control
 
 const LOBBY_SCENE := "res://scenes/multiplayer/lobby.tscn"
 const MENU_SCENE := "res://scenes/multiplayer/online_menu.tscn"
+const MAIN_MENU := "res://scenes/main_menu/main_menu.tscn"
 const C := CardDefs.CardColor
 
 var _bg: BackgroundView
@@ -38,6 +39,7 @@ var _seat_widgets := {} # seat -> {avatar, count, backs, bubble, tag, catch}
 var _last_side := -1
 var _log_lines: Array[String] = []
 var _hold_discard := 0
+var _xp_gained := -1
 var _last_round := -1
 
 
@@ -148,7 +150,7 @@ func _ready() -> void:
 		AudioManager.play("error")
 		UiKit.toast(self, tr(err)))
 	Net.chat_received.connect(_on_chat)
-	Net.left_room.connect(func(_r: String) -> void: _go(MENU_SCENE))
+	Net.left_room.connect(func(_r: String) -> void: _go(MAIN_MENU if Net.is_local() else MENU_SCENE))
 	Net.room_updated.connect(_on_room)
 	Net.state_changed.connect(func(_s: int) -> void: _update_conn())
 	Net.player_status_changed.connect(func(_k: String, _c: bool, _b: bool) -> void: pass)
@@ -165,6 +167,7 @@ func _process(_dt: float) -> void:
 		return
 	var total := float(_view.get("turn_seconds", 30.0))
 	var left := float(_view.get("turn_time_left", total)) - float(Time.get_ticks_msec() - int(get_meta("view_at", 0))) / 1000.0
+	_timer_bar.visible = total < 600.0 # no turn timer in offline games
 	_timer_bar.max_value = total
 	_timer_bar.value = clampf(left, 0.0, total)
 
@@ -302,7 +305,8 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 		(w["count"] as Label).text = str(int(s["hand_count"]))
 		var tag: Label = w["tag"]
 		if bool(s.get("bot", false)):
-			tag.text = tr("BOT_PLAYING")
+			var lvl := int(s.get("level", -1))
+			tag.text = tr("BOT_LEVEL") % tr(AiPlayer.LEVEL_KEYS[lvl]) if lvl >= 0 else tr("BOT_PLAYING")
 			tag.add_theme_color_override("font_color", UiKit.MUTED)
 		elif not bool(s.get("connected", true)):
 			tag.text = tr("NET_RECONNECTING")
@@ -447,7 +451,14 @@ func _animate(events: Array, view: Dictionary, me: int, hand_rects: Dictionary, 
 			GameEvent.TURN_CHANGED:
 				if int(e["player"]) == me:
 					get_tree().create_timer(delay + 0.1).timeout.connect(_hand.wave)
-			GameEvent.ROUND_OVER, GameEvent.GAME_OVER:
+			GameEvent.GAME_OVER:
+				var scores: Array = e.get("scores", [])
+				var mine := int(scores[me]) if me < scores.size() else 0
+				_xp_gained = Profile.record_match(int(e["winner"]) == me, mine,
+					"offline" if Net.is_local() else "online", view["seats"].size())
+				if int(e["winner"]) == me:
+					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
+			GameEvent.ROUND_OVER:
 				if int(e["winner"]) == me:
 					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
 
@@ -568,7 +579,12 @@ func _build_result_panel() -> void:
 	_result_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_result_body)
 	_result_btn = UiKit.button(tr("BACK_TO_ROOM"), UiKit.ACCENT)
-	_result_btn.pressed.connect(func() -> void: _go(LOBBY_SCENE))
+	_result_btn.pressed.connect(func() -> void:
+		if Net.is_local():
+			Net.leave_room()
+			_go(MAIN_MENU)
+		else:
+			_go(LOBBY_SCENE))
 	v.add_child(_result_btn)
 
 
@@ -591,6 +607,7 @@ func _show_result(game_over: bool) -> void:
 	var me := int(_view["you"])
 	_result_panel.visible = true
 	_result_btn.visible = game_over
+	_result_btn.text = tr("BACK_TO_MENU") if Net.is_local() else tr("BACK_TO_ROOM")
 	if game_over:
 		_result_title.text = tr("YOU_WON_GAME") if winner == me else tr("PLAYER_WON_GAME") % _seat_name(winner)
 	else:
@@ -601,6 +618,9 @@ func _show_result(game_over: bool) -> void:
 	if not game_over:
 		lines.append("")
 		lines.append(tr("NEXT_ROUND_SOON"))
+	elif _xp_gained >= 0:
+		lines.append("")
+		lines.append(tr("XP_GAINED") % [_xp_gained, Profile.level()])
 	_result_body.text = "\n".join(lines)
 
 
@@ -700,6 +720,10 @@ func _on_room(room: Dictionary) -> void:
 
 
 func _update_conn() -> void:
+	if Net.is_local():
+		_conn_label.text = tr("OFFLINE_GAME")
+		_conn_label.add_theme_color_override("font_color", UiKit.MUTED)
+		return
 	match Net.state:
 		NetSession.State.ONLINE:
 			_conn_label.text = "%d ms" % Net.latency_ms if Net.latency_ms >= 0 else tr("NET_ONLINE")

@@ -25,6 +25,7 @@ func _run_all() -> void:
 		"full_match_2", "full_match_3", "full_match_4",
 		"illegal_moves", "reconnect_mid_match", "grace_expiry_bot_takes_over",
 		"lobby_rules", "quick_match", "public_rooms", "chat_and_mute", "identity_persists",
+		"bots_fill_room",
 	]
 	for s in scenarios:
 		_scenario = s
@@ -451,3 +452,29 @@ func _hand_ids(c: NetSession) -> Array:
 	for card in c.view["seats"][int(c.view["you"])]["hand"]:
 		out.append(int(card["id"]))
 	return out
+
+
+func bots_fill_room() -> void:
+	var host := await make_client("bot_host")
+	host.create_room("With bots", 4, false)
+	await wait_until(func() -> bool: return host.in_room(), 5.0)
+	host.add_bot(AiPlayer.Level.EXPERT)
+	host.add_bot(AiPlayer.Level.EASY)
+	host.add_bot(AiPlayer.Level.HARD)
+	check(await wait_until(func() -> bool: return host.room.get("members", []).size() == 4, 5.0), "three bots added")
+	var bots: Array = host.room["members"].filter(func(m: Dictionary) -> bool: return bool(m.get("bot", false)))
+	check(bots.size() == 3, "members marked as bots")
+	host.add_bot(1)
+	await wait_until(func() -> bool: return L(host).errors.has(Protocol.ERR_ROOM_FULL), 3.0)
+	check(L(host).errors.has(Protocol.ERR_ROOM_FULL), "cannot exceed room size")
+	host.kick(str(bots[1]["key"]))
+	check(await wait_until(func() -> bool: return host.room.get("members", []).size() == 3, 5.0), "bot removed")
+	await start([host])
+	var me := int(host.view["you"])
+	var others: Array = []
+	for i in host.view["seats"].size():
+		if i != me:
+			others.append(bool(host.view["seats"][i]["bot"]))
+	check(others == [true, true], "bot seats flagged in the match view")
+	check(await play_until_game_over([host]), "match with bots reaches game over")
+	check(host.is_host(), "human stays host")

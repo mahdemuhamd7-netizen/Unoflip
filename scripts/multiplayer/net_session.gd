@@ -89,6 +89,14 @@ func now() -> float:
 # ===========================================================================
 
 func connect_to_server(p_url: String) -> void:
+	if p_url.begins_with("local"):
+		# Offline game on this phone: an embedded host, no network at all.
+		url = p_url
+		relay = true
+		_want_online = true
+		_fatal = false
+		_set_state(State.ONLINE)
+		return
 	if p_url.begins_with("relay"):
 		url = p_url
 		relay = true
@@ -110,6 +118,8 @@ func connect_to_server(p_url: String) -> void:
 
 func disconnect_from_server() -> void:
 	_want_online = false
+	room = {}
+	view = {}
 	if relay:
 		_end_room_link()
 		if _mq != null:
@@ -165,6 +175,15 @@ func cancel_quick_match() -> void:
 
 func kick(player_key: String) -> void:
 	_send({"t": Protocol.KICK, "key": player_key})
+
+
+## Host only: adds a computer player (AiPlayer.Level) to the room.
+func add_bot(level: int) -> void:
+	_send({"t": Protocol.ADD_BOT, "level": level})
+
+
+func is_local() -> bool:
+	return url.begins_with("local")
 
 
 func start_game() -> void:
@@ -426,6 +445,11 @@ func _save_identity() -> void:
 
 func _process_relay() -> void:
 	var t := now()
+	if is_local():
+		if _ws != null:
+			_ws.poll()
+			_poll_link(t)
+		return
 	if _mq == null:
 		if _want_online and t >= _mq_retry_at:
 			_mq_start()
@@ -592,6 +616,11 @@ func _open_remote() -> void:
 	_ws = RelayLinks.RemoteLink.new(_mq, _target_code, "%s:%d" % [_mq_id, _link_seq])
 
 
+func _end_room_link_local_state() -> void:
+	if is_local():
+		_set_state(State.ONLINE)
+
+
 func _end_room_link() -> void:
 	if _ws != null:
 		_ws.close()
@@ -604,6 +633,7 @@ func _end_room_link() -> void:
 	_lost_since = -1.0
 	if relay and _mq != null and _mq.is_ready():
 		_set_state(State.ONLINE)
+	_end_room_link_local_state()
 
 
 func _room_gone() -> void:

@@ -10,6 +10,8 @@ var _logo_dark := false
 var _cards: Array[CardView] = []
 var _t := 0.0
 var _settings: SettingsPanel
+var _solo: SoloPanel
+const TABLE_SCENE := "res://scenes/game/online_table.tscn"
 
 
 func _ready() -> void:
@@ -32,7 +34,7 @@ func _ready() -> void:
 		[{"c": C.YELLOW, "k": K.REVERSE, "n": -1}, 0], [{"c": C.PINK, "k": K.NUMBER, "n": 9}, 1],
 		[{"c": C.BLUE, "k": K.DRAW_ONE, "n": -1}, 0], [{"c": C.WILD, "k": K.WILD_DRAW_COLOR, "n": -1}, 1],
 	]
-	var spots := [Vector2(0.08, 0.18), Vector2(0.2, 0.62), Vector2(0.86, 0.2), Vector2(0.78, 0.64),
+	var spots := [Vector2(0.08, 0.3), Vector2(0.2, 0.62), Vector2(0.9, 0.45), Vector2(0.78, 0.7),
 		Vector2(0.32, 0.12), Vector2(0.66, 0.1), Vector2(0.06, 0.78), Vector2(0.92, 0.8)]
 	for i in faces.size():
 		var cv := CardView.new(170 if i < 4 else 120)
@@ -64,10 +66,15 @@ func _ready() -> void:
 	buttons.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	buttons.custom_minimum_size.x = 620
 	root.add_child(buttons)
-	var play := UiKit.button(tr("PLAY_ONLINE"), UiKit.ACCENT)
-	play.custom_minimum_size.y = 130
-	play.add_theme_font_size_override("font_size", 50)
-	play.pressed.connect(func() -> void: get_tree().change_scene_to_file(ONLINE_SCENE))
+	var solo := UiKit.button(tr("PLAY_VS_AI"), UiKit.ACCENT)
+	solo.custom_minimum_size.y = 120
+	solo.add_theme_font_size_override("font_size", 46)
+	solo.pressed.connect(func() -> void: _solo.visible = true)
+	buttons.add_child(solo)
+	var play := UiKit.button(tr("PLAY_ONLINE"), UiKit.GOOD)
+	play.custom_minimum_size.y = 110
+	play.add_theme_font_size_override("font_size", 42)
+	play.pressed.connect(_go_online)
 	buttons.add_child(play)
 	var settings := UiKit.button(tr("SETTINGS"), UiKit.PRIMARY)
 	settings.custom_minimum_size.y = 100
@@ -80,6 +87,12 @@ func _ready() -> void:
 
 	_settings = SettingsPanel.new()
 	add_child(_settings)
+	_solo = SoloPanel.new()
+	add_child(_solo)
+	_solo.start_requested.connect(_start_solo)
+	var chip := _profile_chip()
+	add_child(chip)
+	chip.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT, Control.PRESET_MODE_MINSIZE, 28)
 
 	# Entrance: logo drops in, buttons fade up.
 	_logo.pivot_offset = Vector2(_logo.size.x / 2.0, _logo.size.y / 2.0)
@@ -91,6 +104,63 @@ func _ready() -> void:
 	buttons.modulate.a = 0.0
 	tw.tween_property(buttons, "modulate:a", 1.0, 0.6).set_delay(0.4)
 	get_tree().create_timer(4.0).timeout.connect(_flip_logo)
+
+
+func _go_online() -> void:
+	if Net.is_local():
+		Net.disconnect_from_server()
+	get_tree().change_scene_to_file(ONLINE_SCENE)
+
+
+## Offline match: this phone hosts the game and the AI players.
+func _start_solo(opponents: int, level: int) -> void:
+	Net.disconnect_from_server()
+	Net.connect_to_server("local://")
+	Net.create_room(tr("PLAY_VS_AI"), opponents + 1, false)
+	var ok := await _wait(func() -> bool: return Net.in_room(), 5.0)
+	if not ok:
+		UiKit.toast(self, tr("NET_ERR_BAD_MESSAGE"))
+		return
+	for i in opponents:
+		Net.add_bot(level)
+	await _wait(func() -> bool: return Net.room.get("members", []).size() == opponents + 1, 5.0)
+	Net.start_game()
+	if await _wait(func() -> bool: return Net.in_match(), 5.0):
+		get_tree().change_scene_to_file(TABLE_SCENE)
+
+
+func _wait(cond: Callable, timeout: float) -> bool:
+	var end := Time.get_ticks_msec() + int(timeout * 1000)
+	while Time.get_ticks_msec() < end:
+		if cond.call():
+			return true
+		await get_tree().process_frame
+	return false
+
+
+## Top corner: avatar, name, level with XP bar, wins and streak.
+func _profile_chip() -> Control:
+	var p := UiKit.card_panel(Color(0.04, 0.03, 0.1, 0.82), 26)
+	var row := UiKit.hbox(18)
+	p.add_child(row)
+	var av := AvatarView.new(96)
+	av.avatar = Net.avatar
+	av.player_name = Net.display_name
+	row.add_child(av)
+	var v := UiKit.vbox(4)
+	row.add_child(v)
+	var top := UiKit.hbox(12)
+	top.add_child(UiKit.label(Net.display_name, 30, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	top.add_child(UiKit.label(tr("LEVEL_N") % Profile.level(), 26, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT))
+	v.add_child(top)
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(300, 14)
+	bar.max_value = 1.0
+	bar.value = Profile.level_progress()
+	v.add_child(bar)
+	v.add_child(UiKit.label(tr("STATS_LINE") % [Profile.wins, Profile.games, Profile.best_streak], 22, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	return p
 
 
 func _process(delta: float) -> void:

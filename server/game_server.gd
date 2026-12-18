@@ -239,6 +239,9 @@ func _on_text(c: Conn, text: String) -> void:
 		Protocol.KICK:
 			var room := _room_of(s)
 			err = Protocol.ERR_NOT_IN_ROOM if room == null else room.kick(s, str(d.get("key", "")))
+		Protocol.ADD_BOT:
+			var room := _room_of(s)
+			err = Protocol.ERR_NOT_IN_ROOM if room == null else room.add_bot(s, int(d.get("level", 1)))
 		Protocol.START_GAME:
 			var room := _room_of(s)
 			err = Protocol.ERR_NOT_IN_ROOM if room == null else room.start_match(s)
@@ -394,6 +397,10 @@ func close_room(code: String) -> void:
 	if room == null:
 		return
 	rooms.erase(code)
+	for k in room.members:
+		var b: ServerSession = sessions.get(k)
+		if b != null and b.is_bot():
+			sessions.erase(k)
 	for k in room._audience():
 		var s: ServerSession = sessions.get(k)
 		if s != null and s.room_code == code:

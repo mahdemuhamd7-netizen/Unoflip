@@ -134,3 +134,17 @@ SET_LANGUAGE,Language,اللغة
 MENU_TAGLINE,Two sides. One winner.,وجهين للورق... وفائز واحد
 PLAY_ONLINE,Play online,العب أونلاين
 BACK,Back,رجوع
+PLAY_VS_AI,Play vs computer,العب ضد الكمبيوتر
+OPPONENTS,Opponents,عدد الخصوم
+DIFFICULTY,Difficulty,الصعوبة
+AI_EASY,Easy,سهل
+AI_NORMAL,Normal,عادي
+AI_HARD,Hard,صعب
+AI_EXPERT,Expert,خبير
+ADD_BOT,Add bot,إضافة بوت
+BOT_LEVEL,Bot: %s,بوت: %s
+LEVEL_N,Level %d,المستوى %d
+STATS_LINE,Wins %d of %d · best streak %d,الفوز %d من %d · أفضل سلسلة %d
+XP_GAINED,+%d XP · level %d,+%d نقطة خبرة · المستوى %d
+BACK_TO_MENU,Main menu,القائمة الرئيسية
+OFFLINE_GAME,Offline game,لعب بدون إنترنت

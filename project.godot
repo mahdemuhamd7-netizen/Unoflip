@@ -16,6 +16,7 @@ config/icon="res://icon.svg"
 
 GameSettings="*res://autoload/game_settings.gd"
 AudioManager="*res://autoload/audio_manager.gd"
+Profile="*res://autoload/player_profile.gd"
 Net="*res://scripts/multiplayer/net_session.gd"
 
 [display]

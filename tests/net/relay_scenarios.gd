@@ -25,7 +25,7 @@ func _ready() -> void:
 			only = a.substr(7)
 	await get_tree().process_frame
 	var scenarios := ["full_match_3", "illegal_and_private", "client_reconnects", "host_leaves",
-		"public_listing", "quick_match_meets", "chat_and_kick"]
+		"public_listing", "quick_match_meets", "chat_and_kick", "offline_vs_ai"]
 	if only != "":
 		scenarios = only.split(",")
 	for s in scenarios:
@@ -312,3 +312,34 @@ func chat_and_kick() -> void:
 	cs[0].kick(cs[2].key)
 	check(await wait_until(func() -> bool: return L(cs[2]).left.has("kicked"), 8.0), "kick works")
 	check(await wait_until(func() -> bool: return cs[0].room.get("members", []).size() == 2, 8.0), "member list updated")
+
+
+func offline_vs_ai() -> void:
+	# Single player on one phone: no broker, no network at all.
+	var c := NetSession.new()
+	c.identity_path = "user://relay_test_offline.cfg"
+	c.display_name = "solo"
+	var log := Log.new()
+	c.set_meta("log", log)
+	c.match_updated.connect(func(events: Array, _v: Dictionary, _f: bool) -> void:
+		for e in events:
+			log.events.append(e["type"])
+			if e["type"] == GameEvent.GAME_OVER:
+				log.game_over = true
+				log.winner = int(e["winner"]))
+	add_child(c)
+	_clients.append(c)
+	c.connect_to_server("local://")
+	check(c.is_online(), "offline mode is ready immediately")
+	c.create_room("Solo", 4, false)
+	check(await wait_until(func() -> bool: return c.in_room(), 5.0), "offline room created")
+	c._host.server.config.bot_delay_seconds = 0.02
+	c._host.server.config.round_pause_seconds = 0.1
+	c._host.server.config.target_score = 120
+	for lvl in [AiPlayer.Level.EASY, AiPlayer.Level.HARD, AiPlayer.Level.EXPERT]:
+		c.add_bot(lvl)
+	check(await wait_until(func() -> bool: return c.room.get("members", []).size() == 4, 5.0), "three AI opponents")
+	c.start_game()
+	check(await wait_until(func() -> bool: return c.in_match(), 5.0), "offline match started")
+	check(await play([c], true, 120.0), "offline match finished")
+	print("        offline vs AI: %d events, winner seat %d" % [log.events.size(), log.winner])

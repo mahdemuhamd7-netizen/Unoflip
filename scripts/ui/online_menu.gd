@@ -154,6 +154,8 @@ func _ready() -> void:
 	Net.match_updated.connect(_on_match)
 	Net.server_error.connect(_on_error)
 	Net.welcomed.connect(func(_k: String) -> void: Net.list_rooms())
+	if Net.is_local():
+		Net.disconnect_from_server()
 	_on_state(Net.state)
 	if GameSettings.has_meta("pending_toast"):
 		UiKit.toast(self, tr(str(GameSettings.get_meta("pending_toast"))))

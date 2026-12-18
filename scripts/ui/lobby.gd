@@ -10,6 +10,8 @@ var _count_label: Label
 var _status_label: Label
 var _grid: GridContainer
 var _start_btn: Button
+var _bot_btn: Button
+var _bot_menu: HBoxContainer
 var _chat_row: HBoxContainer
 var _bubbles := {} # key -> Label
 
@@ -68,12 +70,27 @@ func _ready() -> void:
 		_chat_row.add_child(b)
 	root.add_child(_chat_row)
 
+	_bot_menu = UiKit.hbox(12)
+	_bot_menu.alignment = BoxContainer.ALIGNMENT_CENTER
+	_bot_menu.visible = false
+	for i in 4:
+		var b := UiKit.button(tr(AiPlayer.LEVEL_KEYS[i]), UiKit.PRIMARY, 220)
+		var lvl := i
+		b.pressed.connect(func() -> void:
+			Net.add_bot(lvl)
+			_bot_menu.visible = false)
+		_bot_menu.add_child(b)
+	root.add_child(_bot_menu)
 	var footer := UiKit.hbox(24)
 	root.add_child(footer)
 	var invite := UiKit.button(tr("INVITE_FRIENDS"), UiKit.PRIMARY)
 	invite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	invite.pressed.connect(_invite)
 	footer.add_child(invite)
+	_bot_btn = UiKit.button(tr("ADD_BOT"), UiKit.SURFACE_STRONG)
+	_bot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bot_btn.pressed.connect(func() -> void: _bot_menu.visible = not _bot_menu.visible)
+	footer.add_child(_bot_btn)
 	_start_btn = UiKit.button(tr("START_GAME"), UiKit.ACCENT)
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_start_btn.add_theme_font_size_override("font_size", 40)
@@ -135,6 +152,7 @@ func _render(room: Dictionary) -> void:
 		_grid.add_child(_player_card(p))
 	var quick := bool(room.get("quick", false))
 	_start_btn.visible = Net.is_host() and not quick
+	_bot_btn.visible = Net.is_host() and not quick and members.size() < int(room.get("max_players", 0))
 	_start_btn.disabled = connected < 2 or not Net.is_online()
 	_start_btn.text = tr("REMATCH") if bool(room.get("match_finished", false)) else tr("START_GAME")
 
@@ -149,13 +167,17 @@ func _player_card(p: Dictionary) -> Control:
 	av.avatar = int(p["avatar"])
 	av.player_name = str(p["name"])
 	av.connected = bool(p["connected"])
+	av.bot = bool(p.get("bot", false))
 	av.host = bool(p.get("host", false))
 	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(av)
 	var name_l := UiKit.label(str(p["name"]), 30)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	v.add_child(name_l)
-	v.add_child(UiKit.label(tr("ONLINE") if bool(p["connected"]) else tr("NET_RECONNECTING"), 22, UiKit.GOOD if bool(p["connected"]) else UiKit.WARN))
+	if bool(p.get("bot", false)):
+		v.add_child(UiKit.label(tr("BOT_LEVEL") % tr(AiPlayer.LEVEL_KEYS[clampi(int(p.get("level", 1)), 0, 3)]), 22, UiKit.MUTED))
+	else:
+		v.add_child(UiKit.label(tr("ONLINE") if bool(p["connected"]) else tr("NET_RECONNECTING"), 22, UiKit.GOOD if bool(p["connected"]) else UiKit.WARN))
 	var bubble := UiKit.label("", 34, UiKit.ACCENT)
 	v.add_child(bubble)
 	_bubbles[str(p["key"])] = bubble

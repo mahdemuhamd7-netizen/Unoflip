@@ -28,6 +28,12 @@ func _ready() -> void:
 	server = GAME_SERVER.new()
 	server.relay_mode = true
 	add_child(server)
+	if mq == null:
+		# Offline game: no players to talk to, no timer pressure on the human.
+		server.config.turn_seconds = 3600.0
+		server.config.bot_delay_seconds = 0.9
+		server.config.round_pause_seconds = 4.0
+		return
 	# RSA key generation takes a moment on phones: do it off the main thread.
 	_thread = Thread.new()
 	_thread.start(RelayCrypto.new_rsa)
@@ -46,6 +52,10 @@ func now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
 
+func _online() -> bool:
+	return mq != null and mq.is_ready()
+
+
 func on_mq_ready() -> void:
 	mq.subscribe(RelayLinks.PREFIX + "bye")
 	if code != "":
@@ -58,14 +68,14 @@ func on_room_state(room: Dictionary) -> void:
 	var c := str(room.get("code", ""))
 	if code == "" and c != "":
 		code = c
-		if mq.is_ready():
+		if _online():
 			on_mq_ready()
 	_last_room = room
 	_publish_listing(room)
 
 
 func _publish_listing(room: Dictionary) -> void:
-	if code == "" or not mq.is_ready():
+	if code == "" or not _online():
 		return
 	_listing_at = now()
 	var open: bool = bool(room.get("public", false)) and not bool(room.get("in_match", false)) \
@@ -141,7 +151,7 @@ func _drop_remote(cid: String) -> void:
 
 
 func _down(cid: String, d: Dictionary) -> void:
-	if code != "" and mq.is_ready():
+	if code != "" and _online():
 		mq.publish(RelayLinks.down_topic(code, cid), JSON.stringify(d))
 
 
@@ -161,10 +171,10 @@ func close_room() -> void:
 
 
 func shutdown() -> void:
-	if _listed and mq.is_ready():
+	if _listed and _online():
 		mq.publish(RelayLinks.PREFIX + "pub/" + code, "", true)
 	_listed = false
-	if code != "" and mq.is_ready():
+	if code != "" and _online():
 		mq.unsubscribe(RelayLinks.up_topic(code))
 	if _thread != null:
 		_thread.wait_to_finish()

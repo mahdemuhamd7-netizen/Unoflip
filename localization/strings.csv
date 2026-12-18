@@ -148,3 +148,4 @@ STATS_LINE,Wins %d of %d · best streak %d,الفوز %d من %d · أفضل س�
 XP_GAINED,+%d XP · level %d,+%d نقطة خبرة · المستوى %d
 BACK_TO_MENU,Main menu,القائمة الرئيسية
 OFFLINE_GAME,Offline game,لعب بدون إنترنت
+TAP_AGAIN,Tap again to play,اضغط مرة ثانية حتى ترميها

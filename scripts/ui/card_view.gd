@@ -59,6 +59,9 @@ static func card_font() -> Font:
 	return _card_font
 
 
+var _last_tap_ms := -1000
+
+
 func _init(w: float = 132.0) -> void:
 	custom_minimum_size = Vector2(w, w * 1.5)
 	size = custom_minimum_size
@@ -75,8 +78,14 @@ func _gui_input(event: InputEvent) -> void:
 	var tapped: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) \
 		or (event is InputEventScreenTouch and event.pressed)
 	if tapped:
-		pressed.emit(card_id)
 		accept_event()
+		# One finger press arrives as both a touch and an emulated mouse
+		# click; count it once.
+		var now := Time.get_ticks_msec()
+		if now - _last_tap_ms < 150:
+			return
+		_last_tap_ms = now
+		pressed.emit(card_id)
 
 
 ## Turns the card over in 3D: edge-on halfway, then the new face appears.

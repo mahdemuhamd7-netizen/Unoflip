@@ -6,6 +6,7 @@ extends Control
 ## show opponents' hands from behind.
 
 signal card_pressed(card_id: int)
+signal card_selected(card_id: int)
 
 var card_width: float = 140.0
 var interactive: bool = true
@@ -14,6 +15,9 @@ var arc_drop: float = 0.9 # how strongly the outer cards dip
 
 var _cards: Array[CardView] = []
 var _hover: CardView
+## Double-tap to play: the first tap lifts the card, a second tap on the
+## same card plays it.
+var _selected_id := -1
 var _targets := {} # CardView -> final local position after the current layout
 
 
@@ -43,7 +47,7 @@ func set_cards(entries: Array, side: int, dim_unplayable: bool) -> void:
 			cv.interactive = interactive
 			cv.pivot_offset = Vector2(card_width / 2.0, card_width * 1.5 * 1.6)
 			if interactive:
-				cv.pressed.connect(func(cid: int) -> void: card_pressed.emit(cid))
+				cv.pressed.connect(_on_card_tap)
 				cv.mouse_entered.connect(_on_hover.bind(cv))
 				cv.mouse_exited.connect(_on_unhover.bind(cv))
 			else:
@@ -61,6 +65,8 @@ func set_cards(entries: Array, side: int, dim_unplayable: bool) -> void:
 		_targets.erase(leftover)
 		(leftover as CardView).queue_free()
 	_cards = next
+	if card_by_id(_selected_id) == null:
+		_selected_id = -1
 	for i in _cards.size():
 		move_child(_cards[i], i)
 	_layout(true)
@@ -100,7 +106,9 @@ func _layout(animated: bool) -> void:
 		var cv := _cards[i]
 		var x := size.x / 2.0 + t * spacing * (n - 1) / 2.0 - card_width / 2.0
 		var y := size.y - h - 4.0 + absf(t) * absf(t) * card_width * 0.3 * arc_drop
-		if cv == _hover:
+		if cv.card_id == _selected_id and interactive:
+			y -= card_width * 0.45
+		elif cv == _hover:
 			y -= card_width * 0.32
 		var target_pos := Vector2(x, y)
 		_targets[cv] = target_pos
@@ -116,6 +124,29 @@ func _layout(animated: bool) -> void:
 		else:
 			cv.position = target_pos
 			cv.rotation = target_rot
+
+
+func _on_card_tap(cid: int) -> void:
+	if cid == _selected_id:
+		_selected_id = -1
+		card_pressed.emit(cid)
+		return
+	var old := card_by_id(_selected_id)
+	if old != null:
+		old.create_tween().tween_property(old, "tilt_x", 0.0, 0.2)
+	_selected_id = cid
+	var cv := card_by_id(cid)
+	if cv != null:
+		cv.create_tween().tween_property(cv, "tilt_x", -16.0, 0.18)
+	AudioManager.play("click")
+	_layout(true)
+	card_selected.emit(cid)
+
+
+func clear_selection() -> void:
+	if _selected_id != -1:
+		_selected_id = -1
+		_layout(true)
 
 
 func _on_hover(cv: CardView) -> void:

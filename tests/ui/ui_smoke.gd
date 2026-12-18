@@ -159,6 +159,32 @@ func _run() -> void:
 	_check(await _wait(func() -> bool: return _scene_name() == "OnlineTable", 8.0), "solo table opens")
 	_check(Net.is_local(), "solo runs offline")
 	await _wait_s(2.5)
+	# Double tap: first tap only lifts the card, the second one plays it.
+	var me := int(Net.view.get("you", 0))
+	var tapped_ok := false
+	for tries in 60:
+		var target := -1
+		for a in Net.view.get("legal", []):
+			if a["type"] == GameAction.PLAY:
+				for h in Net.view["seats"][me]["hand"]:
+					if int(h["id"]) == int(a["card_id"]) and not CardDefs.is_wild_kind(int(h["face"].get("k", -1))):
+						target = int(a["card_id"])
+		if target != -1:
+			var hand: HandFan = get_tree().current_scene.get("_hand")
+			hand.call("_on_card_tap", target)
+			await _wait_s(0.6)
+			_check(hand.card_by_id(target) != null, "first tap does not play the card")
+			await _shot_now("8_card_lifted")
+			hand.call("_on_card_tap", target)
+			_check(await _wait(func() -> bool: return hand.card_by_id(target) == null, 4.0), "second tap plays the card")
+			tapped_ok = true
+			break
+		for a in Net.view.get("legal", []):
+			if a["type"] == GameAction.DRAW or a["type"] == GameAction.PASS:
+				Net.send_action(a)
+				break
+		await _wait_s(0.5)
+	_check(tapped_ok, "found a card to double tap")
 	for i in 30:
 		for a in Net.view.get("legal", []):
 			if a["type"] in [GameAction.PLAY, GameAction.DRAW, GameAction.CHOOSE_COLOR, GameAction.PASS]:

@@ -123,6 +123,7 @@ func _ready() -> void:
 	_hand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hand.custom_minimum_size.y = 262
 	_hand.card_pressed.connect(_on_card_pressed)
+	_hand.card_selected.connect(_on_card_selected)
 	bottom.add_child(_hand)
 	var actions := UiKit.vbox(12)
 	actions.custom_minimum_size.x = 300
@@ -285,7 +286,7 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 		# Seats in play order starting after me.
 		for k in range(1, n):
 			var seat := (me + k) % n
-			_opponents.add_child(_make_seat(seat))
+			_opponents.add_child(_make_seat(seat, n - 1))
 	var vulnerable := int(v.get("vulnerable_player", -1))
 	var can_catch := false
 	for a in v.get("legal", []):
@@ -320,53 +321,61 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 		var backs: HandFan = w["backs"]
 		var faces: Array = s.get("backs", [])
 		var entries := []
-		for i in mini(faces.size(), 12):
+		for i in mini(faces.size(), 20):
 			entries.append({"face": faces[i]})
 		backs.set_cards(entries, CardDefs.other_side(int(v["side"])), false)
 		(w["catch"] as Button).visible = can_catch and vulnerable == seat
 
 
-func _make_seat(seat: int) -> Control:
+func _make_seat(seat: int, opponents: int = 3) -> Control:
+	var cw := _seat_card_width(opponents)
 	var p := UiKit.card_panel(UiKit.SURFACE, 22)
-	p.custom_minimum_size.x = 250
-	var v := UiKit.vbox(4)
-	p.add_child(v)
-	var row := UiKit.hbox(10)
-	v.add_child(row)
-	var av := AvatarView.new(84)
-	row.add_child(av)
-	var nv := UiKit.vbox(0)
-	nv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_l := UiKit.label("", 26, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT)
+	# Side by side: player info column, then their cards as a fan.
+	var row := UiKit.hbox(8)
+	p.add_child(row)
+	var info := UiKit.vbox(2)
+	info.custom_minimum_size.x = 120
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(info)
+	var av := AvatarView.new(64)
+	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	info.add_child(av)
+	var name_l := UiKit.label("", 24, UiKit.TEXT)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.custom_minimum_size.x = 120
-	nv.add_child(name_l)
-	var count := UiKit.label("", 34, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT)
-	nv.add_child(count)
-	row.add_child(nv)
+	info.add_child(name_l)
+	var count := UiKit.label("", 30, UiKit.ACCENT)
+	info.add_child(count)
+	var tag := UiKit.label("", 18, UiKit.MUTED)
+	tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tag.custom_minimum_size.x = 120
+	info.add_child(tag)
+	var catch_btn := UiKit.button(tr("CATCH"), UiKit.BAD)
+	catch_btn.custom_minimum_size.y = 50
+	catch_btn.add_theme_font_size_override("font_size", 22)
+	catch_btn.visible = false
+	catch_btn.pressed.connect(func() -> void:
+		Net.send_action(GameAction.catch_player(0, seat)))
+	info.add_child(catch_btn)
+	var backs := HandFan.new(cw, false)
+	backs.custom_minimum_size = Vector2(cw * 3.6, cw * 1.5 + cw * 0.2)
+	backs.max_spread_deg = 14.0
+	backs.arc_drop = 0.4
+	row.add_child(backs)
 	# Chat bubble floats over the panel instead of taking layout space.
 	var bubble := UiKit.label("", 34, UiKit.ACCENT)
 	bubble.modulate.a = 0.0
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.top_level = false
 	p.add_child(bubble)
-	var backs := HandFan.new(40, false)
-	backs.custom_minimum_size = Vector2(230, 92)
-	backs.max_spread_deg = 40.0
-	v.add_child(backs)
-	var tag := UiKit.label("", 20, UiKit.MUTED)
-	tag.custom_minimum_size.y = 26
-	v.add_child(tag)
-	var catch_btn := UiKit.button(tr("CATCH"), UiKit.BAD)
-	catch_btn.custom_minimum_size.y = 56
-	catch_btn.add_theme_font_size_override("font_size", 24)
-	catch_btn.visible = false
-	catch_btn.pressed.connect(func() -> void:
-		Net.send_action(GameAction.catch_player(0, seat)))
-	v.add_child(catch_btn)
 	av.pressed.connect(func() -> void: _toggle_mute(seat))
 	_seat_widgets[seat] = {"avatar": av, "name": name_l, "count": count, "backs": backs, "tag": tag, "bubble": bubble, "catch": catch_btn}
 	return p
+
+
+## Opponents' cards are shown as a real fan of their visible side (on this
+## deck the back of a card is its other face), as big as space allows.
+func _seat_card_width(opponents: int) -> float:
+	return [110.0, 96.0, 78.0, 64.0, 56.0][clampi(opponents - 1, 0, 4)] if opponents <= 5 else 48.0
 
 
 func _render_hand(hand: Array, playable: Dictionary) -> void:
@@ -374,6 +383,16 @@ func _render_hand(hand: Array, playable: Dictionary) -> void:
 	for h in hand:
 		entries.append({"id": int(h["id"]), "face": h["face"], "playable": playable.has(int(h["id"]))})
 	_hand.set_cards(entries, int(_view["side"]), not playable.is_empty())
+
+
+var _tap_hints := 0
+
+
+func _on_card_selected(_id: int) -> void:
+	# Teach the double tap the first few times.
+	if _tap_hints < 3:
+		_tap_hints += 1
+		UiKit.toast(self, tr("TAP_AGAIN"), UiKit.PRIMARY)
 
 
 func _on_card_pressed(id: int) -> void:

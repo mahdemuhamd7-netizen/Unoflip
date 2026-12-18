@@ -22,6 +22,7 @@ const LAST_CARD_CALLED := "last_card_called" # {player}
 const LAST_CARD_VULNERABLE := "last_card_vulnerable" # {player}
 const CAUGHT := "caught"                     # {player, target, penalty}
 const ROUND_OVER := "round_over"             # {winner, points, scores}
+const PLAYER_FINISHED := "player_finished"   # {player, place} (1 = first)
 const GAME_OVER := "game_over"               # {winner, scores}
 
 ## Draw reasons (CARD_DRAWN.reason).

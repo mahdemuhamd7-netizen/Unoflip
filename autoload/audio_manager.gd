@@ -139,8 +139,11 @@ func play_event(e: Dictionary, me: int) -> void:
 		GameEvent.TURN_CHANGED:
 			if int(e.get("player", -1)) == me:
 				play("your_turn")
+		GameEvent.PLAYER_FINISHED:
+			play("win" if int(e.get("player", -1)) == me else "round_over")
 		GameEvent.ROUND_OVER:
-			play("round_over")
+			if not e.has("places"):
+				play("round_over")
 		GameEvent.GAME_OVER:
 			play("win" if int(e.get("winner", -1)) == me else "lose")
 

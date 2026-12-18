@@ -31,6 +31,9 @@ var drawn_card_id: int = NO_CARD
 var vulnerable_player: int = NO_PLAYER # has one card, did not call, can be caught
 var round_number: int = 0
 var winner: int = NO_PLAYER
+## Finishing order this round: places[0] is 1st place. Finished players are
+## out of the turn order.
+var places: Array[int] = []
 var match_seed: int = 0
 var rng := RandomNumberGenerator.new()
 
@@ -62,7 +65,24 @@ func top_face() -> CardFace:
 
 func next_index(from: int, steps: int = 1) -> int:
 	var n := players.size()
-	return posmod(from + direction * steps, n)
+	if places.is_empty():
+		return posmod(from + direction * steps, n)
+	# Finished players are skipped.
+	var i := from
+	for s in steps:
+		for k in n:
+			i = posmod(i + direction, n)
+			if not places.has(i):
+				break
+	return i
+
+
+func is_finished(player: int) -> bool:
+	return places.has(player)
+
+
+func active_count() -> int:
+	return players.size() - places.size()
 
 
 func hand_of(player: int) -> Array[int]:
@@ -112,6 +132,7 @@ func to_dict() -> Dictionary:
 		"vulnerable_player": vulnerable_player,
 		"round_number": round_number,
 		"winner": winner,
+		"places": places.duplicate(),
 		"seed": str(match_seed), # strings: JSON numbers lose 64-bit precision
 		"rng_state": str(rng.state),
 	}
@@ -139,6 +160,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.vulnerable_player = int(d["vulnerable_player"])
 	s.round_number = int(d["round_number"])
 	s.winner = int(d["winner"])
+	for x in d.get("places", []):
+		s.places.append(int(x))
 	s.match_seed = str(d["seed"]).to_int()
 	s.rng.seed = s.match_seed
 	s.rng.state = str(d["rng_state"]).to_int()
@@ -188,6 +211,7 @@ func make_view(viewer: int) -> Dictionary:
 		"vulnerable_player": vulnerable_player,
 		"round_number": round_number,
 		"winner": winner,
+		"places": places.duplicate(),
 		"top_card_id": top,
 		"top_face": face_of(top).to_dict() if top != NO_CARD else {},
 		"discard_count": discard_pile.size(),

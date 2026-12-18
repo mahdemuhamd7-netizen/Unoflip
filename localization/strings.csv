@@ -37,14 +37,14 @@ BACK_TO_ROOM,Back to room,العودة إلى الغرفة
 BOT_PLAYING,Bot playing,يلعب عنه البوت
 CANCEL,Cancel,إلغاء
 CATCH,Catch!,امسكه!
-CHAT_GOOD_LUCK,Good luck!,بالتوفيق!
-CHAT_HELLO,Hello!,مرحباً!
-CHAT_HURRY,Hurry up!,أسرع!
-CHAT_NICE,Nice move!,حركة حلوة!
-CHAT_OOPS,Oops!,أوبس!
+CHAT_GOOD_LUCK,Good luck!,الله وياك!
+CHAT_HELLO,Hello!,هلا والله!
+CHAT_HURRY,Hurry up!,يلا بسرعة!
+CHAT_NICE,Nice move!,عاشت ايدك!
+CHAT_OOPS,Oops!,اوف!
 CHAT_REMATCH,Rematch?,نعيدها؟
-CHAT_THANKS,Thanks!,شكراً!
-CHAT_WELL_PLAYED,Well played!,لعب رائع!
+CHAT_THANKS,Thanks!,تسلم!
+CHAT_WELL_PLAYED,Well played!,لعب قوي!
 CHOOSE_COLOR,Choose a color,اختر لوناً
 CLOSE,Close,إغلاق
 COPIED,Copied,تم النسخ
@@ -74,7 +74,7 @@ LOG_ROUND,Round %d,الجولة %d
 LOG_SKIPPED,%s was skipped,تم تخطي %s
 MATCH_FINISHED_REMATCH,Match finished — the host can start a rematch,انتهت المباراة — يمكن للمضيف بدء مباراة جديدة
 MAX_PLAYERS,Max players,عدد اللاعبين
-MUTE_HINT,Tap a player's avatar to mute them,اضغط على صورة اللاعب لكتمه
+MUTE_HINT,Tap a player's picture to throw an emoji at them or mute them,اضغط على صورة اللاعب حتى ترميه بإيموجي أو تكتمه
 NET_CONNECTING,Connecting…,جارٍ الاتصال…
 NET_ERR_ALREADY_IN_ROOM,You are already in a room,أنت في غرفة بالفعل
 NET_ERR_BAD_CHAT,Message not allowed,رسالة غير مسموحة
@@ -149,3 +149,14 @@ XP_GAINED,+%d XP · level %d,+%d نقطة خبرة · المستوى %d
 BACK_TO_MENU,Main menu,القائمة الرئيسية
 OFFLINE_GAME,Offline game,لعب بدون إنترنت
 TAP_AGAIN,Tap again to play,اضغط مرة ثانية حتى ترميها
+PLACE_N,#%d,المركز %d
+YOU_FINISHED,You finished — place #%d!,خلصت ورقك — المركز %d!
+LOG_FINISHED,%s finished — place #%d,%s خلص — المركز %d
+CHAT_HAHA,Haha!,ههههه
+CHAT_WAIT,One sec!,لحظة!
+CHAT_WATCH_OUT,Watch out!,دير بالك!
+CHAT_LUCKY,So lucky!,شكد محظوظ!
+CHAT_RECENT,Recent,آخر الرسائل
+CHAT_YOU,You,انت
+PLAYER_MUTE,Mute,اكتمه
+PLAYER_UNMUTE,Unmute,رجّع صوته

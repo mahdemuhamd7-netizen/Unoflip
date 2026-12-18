@@ -12,12 +12,15 @@ func test_random_matches_keep_invariants() -> void:
 	var finished := 0
 	var flips := 0
 	for m in MATCHES:
-		var n := 2 + (m % 9) # 2..10 players
+		var n := 2 + (m % 4) # 2..5 players
+		var places_mode := (m / 4) % 2 == 0
 		var names := []
 		for i in n:
 			names.append("bot%d" % i)
 		var e := RulesEngine.new()
-		e.new_match(names, 1000 + m)
+		var rs := RuleSet.new()
+		rs.play_for_places = places_mode
+		e.new_match(names, 1000 + m, rs)
 		var s := e.state
 		var steps := 0
 		while s.phase != GameState.Phase.GAME_OVER and steps < MAX_ACTIONS:
@@ -51,7 +54,14 @@ func test_random_matches_keep_invariants() -> void:
 				return
 		if s.phase == GameState.Phase.GAME_OVER:
 			finished += 1
-			assert_true(s.players[s.winner].score >= e.rules.target_score, "winner reached target")
+			if places_mode:
+				var seen := {}
+				for x in s.places:
+					seen[x] = true
+				assert_eq(seen.size(), n, "every player got a place")
+				assert_eq(s.winner, s.places[0], "winner is first place")
+			else:
+				assert_true(s.players[s.winner].score >= e.rules.target_score, "winner reached target")
 	assert_eq(finished, MATCHES, "all matches finished")
 	assert_true(flips > 0, "flips happened")
 	print("        simulated %d matches, %d flips" % [finished, flips])
@@ -72,5 +82,7 @@ func _apply(e: RulesEngine, a: Dictionary) -> void:
 		if not CardDefs.colors_for_side(s.side).has(s.active_color):
 			fail("active color from wrong side")
 	for ps in s.players:
-		if ps.hand.is_empty() and s.phase != GameState.Phase.ROUND_OVER and s.phase != GameState.Phase.GAME_OVER:
+		if s.phase == GameState.Phase.AWAITING_PLAY and s.is_finished(s.current):
+			fail("finished player has the turn")
+		if ps.hand.is_empty() and not s.is_finished(s.players.find(ps)) and s.phase != GameState.Phase.ROUND_OVER and s.phase != GameState.Phase.GAME_OVER:
 			fail("empty hand but round not over")

@@ -9,7 +9,7 @@ const MAIN_MENU := "res://scenes/main_menu/main_menu.tscn"
 const C := CardDefs.CardColor
 
 var _bg: BackgroundView
-var _opponents: HBoxContainer
+var _opponents: Control # seats placed around the table edge
 var _deck: PileView
 var _discard: PileView
 var _fx: TableFx
@@ -35,6 +35,8 @@ var _result_btn: Button
 
 var _view: Dictionary = {}
 var _pending_wild: int = -1
+var _chat_history: VBoxContainer
+var _react_menu: Control
 var _seat_widgets := {} # seat -> {avatar, count, backs, bubble, tag, catch}
 var _last_side := -1
 var _log_lines: Array[String] = []
@@ -76,11 +78,11 @@ func _ready() -> void:
 	chat_btn.pressed.connect(func() -> void: _chat_panel.visible = not _chat_panel.visible)
 	top.add_child(chat_btn)
 
-	# Opponents
-	_opponents = UiKit.hbox(18)
-	_opponents.alignment = BoxContainer.ALIGNMENT_CENTER
-	_opponents.custom_minimum_size.y = 200
-	root.add_child(_opponents)
+	# Room at the top of the table for the seats across from you.
+	var top_gap := Control.new()
+	top_gap.custom_minimum_size.y = 190
+	top_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(top_gap)
 
 	# Center: piles + info
 	var center := UiKit.hbox(40)
@@ -139,6 +141,14 @@ func _ready() -> void:
 	_pass_btn.pressed.connect(func() -> void: _send_type(GameAction.PASS))
 	actions.add_child(_pass_btn)
 	bottom.add_child(actions)
+
+	# Opponents sit around the table edge: left, across, right.
+	_opponents = Control.new()
+	_opponents.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_opponents.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_opponents.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	add_child(_opponents)
+	_opponents.resized.connect(_layout_seats)
 
 	_fx = TableFx.new()
 	add_child(_fx)
@@ -256,6 +266,8 @@ func _render(v: Dictionary) -> void:
 		_turn_label.text = tr("CHOOSE_COLOR") if chooser == me else tr("PLAYER_CHOOSING") % _seat_name(chooser)
 	elif phase == GameState.Phase.ROUND_OVER or phase == GameState.Phase.GAME_OVER:
 		_turn_label.text = ""
+	elif (v.get("places", []) as Array).has(me):
+		_turn_label.text = tr("YOU_FINISHED") % ((v["places"] as Array).find(me) + 1)
 	elif cur == me:
 		_turn_label.text = tr("YOUR_TURN")
 	else:
@@ -281,12 +293,16 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 	var n := seats.size()
 	if _opponents.get_child_count() != n - 1:
 		for c in _opponents.get_children():
+			_opponents.remove_child(c)
 			c.queue_free()
 		_seat_widgets.clear()
-		# Seats in play order starting after me.
+		# Seats in play order starting after me, clockwise from my left.
+		var spots := _seat_spots(n - 1)
 		for k in range(1, n):
 			var seat := (me + k) % n
-			_opponents.add_child(_make_seat(seat, n - 1))
+			_opponents.add_child(_make_seat(seat, spots[k - 1]))
+		_layout_seats()
+	var places: Array = v.get("places", [])
 	var vulnerable := int(v.get("vulnerable_player", -1))
 	var can_catch := false
 	for a in v.get("legal", []):
@@ -303,7 +319,16 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 		av.highlight = int(v["current"]) == seat
 		av.muted = Net.muted.has(str(s.get("key", "")))
 		(w["name"] as Label).text = str(s["name"])
-		(w["count"] as Label).text = str(int(s["hand_count"]))
+		var count: Label = w["count"]
+		var place := places.find(seat) + 1
+		var finished := place > 0 and int(s["hand_count"]) == 0
+		if finished:
+			count.text = tr("PLACE_N") % place
+			count.add_theme_color_override("font_color", PLACE_COLORS[mini(place - 1, 3)])
+		else:
+			count.text = str(int(s["hand_count"]))
+			count.add_theme_color_override("font_color", UiKit.ACCENT)
+		av.modulate.a = 0.55 if finished else 1.0
 		var tag: Label = w["tag"]
 		if bool(s.get("bot", false)):
 			var lvl := int(s.get("level", -1))
@@ -316,39 +341,78 @@ func _render_opponents(v: Dictionary, me: int) -> void:
 			tag.text = tr("CALL_LAST_CARD")
 			tag.add_theme_color_override("font_color", UiKit.BAD)
 		else:
-			tag.text = str(int(s["score"])) + " " + tr("POINTS")
-			tag.add_theme_color_override("font_color", UiKit.MUTED)
+			tag.text = ""
 		var backs: HandFan = w["backs"]
 		var faces: Array = s.get("backs", [])
 		var entries := []
-		for i in mini(faces.size(), 20):
+		for i in mini(faces.size(), 16):
 			entries.append({"face": faces[i]})
 		backs.set_cards(entries, CardDefs.other_side(int(v["side"])), false)
 		(w["catch"] as Button).visible = can_catch and vulnerable == seat
 
 
-func _make_seat(seat: int, opponents: int = 3) -> Control:
-	var cw := _seat_card_width(opponents)
-	var p := UiKit.card_panel(UiKit.SURFACE, 22)
-	# Side by side: player info column, then their cards as a fan.
-	var row := UiKit.hbox(8)
-	p.add_child(row)
-	var info := UiKit.vbox(2)
-	info.custom_minimum_size.x = 120
+const PLACE_COLORS := [Color("#ffd34d"), Color("#d9e2f2"), Color("#e39a5b"), Color("#a59fc4")]
+const SEAT_SIZE := Vector2(400, 230)
+const SEAT_CARD_W := 76.0
+
+
+## Where each opponent sits, in play order from my left:
+## "left", "top_left", "top", "top_right", "right".
+func _seat_spots(opponents: int) -> Array:
+	match opponents:
+		1: return ["top"]
+		2: return ["top_left", "top_right"]
+		3: return ["left", "top", "right"]
+	return ["left", "top_left", "top_right", "right"]
+
+
+func _layout_seats() -> void:
+	var sz := _opponents.size
+	if sz.x <= 0.0:
+		return
+	var pos := {
+		"top": Vector2(sz.x / 2.0, 205),
+		"top_left": Vector2(sz.x * 0.33, 205),
+		"top_right": Vector2(sz.x * 0.67, 205),
+		"left": Vector2(250, sz.y * 0.47),
+		"right": Vector2(sz.x - 250, sz.y * 0.47),
+	}
+	for c in _opponents.get_children():
+		var spot: String = c.get_meta("spot", "top")
+		(c as Control).position = pos[spot] - SEAT_SIZE / 2.0
+		for part in c.get_children():
+			if part.has_meta("p"):
+				(part as Control).position = part.get_meta("p")
+
+
+## One opponent: avatar with name and card count on the outer side, their
+## cards fanned out toward the middle of the table, the visible side up.
+func _make_seat(seat: int, spot: String) -> Control:
+	var root := Control.new()
+	root.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	root.set_meta("spot", spot)
+	root.size = SEAT_SIZE
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side_seat := spot == "left" or spot == "right"
+	var info := UiKit.vbox(0)
 	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(info)
-	var av := AvatarView.new(64)
+	info.size = Vector2(130, SEAT_SIZE.y)
+	root.add_child(info)
+	var av := AvatarView.new(78)
 	av.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	info.add_child(av)
-	var name_l := UiKit.label("", 24, UiKit.TEXT)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", UiKit.style(Color(0.08, 0.06, 0.2, 0.82), 14, 0))
+	var name_l := UiKit.label("", 22, UiKit.TEXT)
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.custom_minimum_size.x = 120
-	info.add_child(name_l)
+	name_l.custom_minimum_size.x = 124
+	plate.add_child(name_l)
+	info.add_child(plate)
 	var count := UiKit.label("", 30, UiKit.ACCENT)
 	info.add_child(count)
-	var tag := UiKit.label("", 18, UiKit.MUTED)
+	var tag := UiKit.label("", 17, UiKit.MUTED)
 	tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	tag.custom_minimum_size.x = 120
+	tag.custom_minimum_size.x = 130
 	info.add_child(tag)
 	var catch_btn := UiKit.button(tr("CATCH"), UiKit.BAD)
 	catch_btn.custom_minimum_size.y = 50
@@ -357,25 +421,46 @@ func _make_seat(seat: int, opponents: int = 3) -> Control:
 	catch_btn.pressed.connect(func() -> void:
 		Net.send_action(GameAction.catch_player(0, seat)))
 	info.add_child(catch_btn)
-	var backs := HandFan.new(cw, false)
-	backs.custom_minimum_size = Vector2(cw * 3.6, cw * 1.5 + cw * 0.2)
-	backs.max_spread_deg = 14.0
-	backs.arc_drop = 0.4
-	row.add_child(backs)
-	# Chat bubble floats over the panel instead of taking layout space.
+
+	var fan_size := Vector2(SEAT_CARD_W * 3.4, SEAT_CARD_W * 1.5 + 24)
+	var backs := HandFan.new(SEAT_CARD_W, false)
+	backs.max_spread_deg = 40.0
+	backs.arc_drop = 0.7
+	backs.custom_minimum_size = Vector2.ZERO
+	backs.size = fan_size
+	backs.pivot_offset = fan_size / 2.0
+	root.add_child(backs)
+	var fan_center: Vector2
+	match spot:
+		"left":
+			# Cards lean in toward the middle of the table.
+			info.position = Vector2(0, 0)
+			fan_center = Vector2(250, SEAT_SIZE.y / 2.0)
+			backs.rotation_degrees = 62.0
+		"right":
+			info.position = Vector2(SEAT_SIZE.x - 130, 0)
+			fan_center = Vector2(SEAT_SIZE.x - 250, SEAT_SIZE.y / 2.0)
+			backs.rotation_degrees = -62.0
+		_:
+			info.position = Vector2(0, -10)
+			fan_center = Vector2(160 + fan_size.x / 2.0, SEAT_SIZE.y / 2.0 + 6)
+	backs.position = fan_center - fan_size / 2.0
+	info.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	if side_seat:
+		root.move_child(backs, 0) # the avatar stays on top of the cards
+	# Chat bubble floats over the avatar instead of taking layout space.
 	var bubble := UiKit.label("", 34, UiKit.ACCENT)
 	bubble.modulate.a = 0.0
 	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_child(bubble)
-	av.pressed.connect(func() -> void: _toggle_mute(seat))
+	bubble.position = info.position + Vector2(0, -30)
+	root.add_child(bubble)
+	# Positions are applied again once in the tree (orphans can be mirrored
+	# by the Arabic layout).
+	for part in [info, backs, bubble]:
+		part.set_meta("p", part.position)
+	av.pressed.connect(func() -> void: _open_react_menu(seat))
 	_seat_widgets[seat] = {"avatar": av, "name": name_l, "count": count, "backs": backs, "tag": tag, "bubble": bubble, "catch": catch_btn}
-	return p
-
-
-## Opponents' cards are shown as a real fan of their visible side (on this
-## deck the back of a card is its other face), as big as space allows.
-func _seat_card_width(opponents: int) -> float:
-	return [110.0, 96.0, 78.0, 64.0, 56.0][clampi(opponents - 1, 0, 4)] if opponents <= 5 else 48.0
+	return root
 
 
 func _render_hand(hand: Array, playable: Dictionary) -> void:
@@ -477,8 +562,11 @@ func _animate(events: Array, view: Dictionary, me: int, hand_rects: Dictionary, 
 					"offline" if Net.is_local() else "online", view["seats"].size())
 				if int(e["winner"]) == me:
 					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
+			GameEvent.PLAYER_FINISHED:
+				if int(e["player"]) == me and int(e["place"]) <= 3:
+					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
 			GameEvent.ROUND_OVER:
-				if int(e["winner"]) == me:
+				if int(e["winner"]) == me and not e.has("places"):
 					get_tree().create_timer(delay + 0.3).timeout.connect(_fx.confetti)
 
 
@@ -555,16 +643,40 @@ func _pick_color(color: int) -> void:
 
 
 func _build_chat_panel() -> void:
-	_chat_panel = _make_overlay(Vector2(1100, 520))
-	var v := UiKit.vbox(16)
+	_chat_panel = _make_overlay(Vector2(1240, 700))
+	var v := UiKit.vbox(14)
 	_chat_panel.get_child(0).add_child(v)
+	var head := UiKit.hbox()
+	head.add_child(UiKit.label("💬 " + tr("CHAT"), 40, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT))
+	head.add_child(UiKit.spacer())
+	var close := UiKit.button("✕", UiKit.SURFACE_STRONG, 80)
+	close.pressed.connect(func() -> void: _chat_panel.visible = false)
+	head.add_child(close)
+	v.add_child(head)
+	# Big colour emoji, two rows.
+	var emojis := GridContainer.new()
+	emojis.columns = 6
+	emojis.add_theme_constant_override("h_separation", 18)
+	emojis.add_theme_constant_override("v_separation", 10)
+	var ec := CenterContainer.new()
+	ec.add_child(emojis)
+	v.add_child(ec)
+	for i in Protocol.EMOJIS.size():
+		var b := UiKit.emoji_button(i, 100)
+		var id := i
+		b.pressed.connect(func() -> void:
+			Net.send_chat("emoji", id)
+			_chat_panel.visible = false)
+		emojis.add_child(b)
+	# Quick phrases.
 	var quick := GridContainer.new()
 	quick.columns = 4
-	quick.add_theme_constant_override("h_separation", 14)
-	quick.add_theme_constant_override("v_separation", 14)
+	quick.add_theme_constant_override("h_separation", 12)
+	quick.add_theme_constant_override("v_separation", 12)
 	for i in Protocol.QUICK_CHAT.size():
 		var b := UiKit.button(tr(Protocol.QUICK_CHAT[i]), UiKit.SURFACE_STRONG)
-		b.add_theme_font_size_override("font_size", 24)
+		b.add_theme_font_size_override("font_size", 26)
+		b.custom_minimum_size.y = 64
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var id := i
 		b.pressed.connect(func() -> void:
@@ -572,20 +684,12 @@ func _build_chat_panel() -> void:
 			_chat_panel.visible = false)
 		quick.add_child(b)
 	v.add_child(quick)
-	var emojis := UiKit.hbox(10)
-	emojis.alignment = BoxContainer.ALIGNMENT_CENTER
-	for i in Protocol.EMOJIS.size():
-		var b := UiKit.button(Protocol.EMOJIS[i], UiKit.SURFACE_STRONG, 84)
-		var id := i
-		b.pressed.connect(func() -> void:
-			Net.send_chat("emoji", id)
-			_chat_panel.visible = false)
-		emojis.add_child(b)
-	v.add_child(emojis)
-	v.add_child(UiKit.label(tr("MUTE_HINT"), 22, UiKit.MUTED))
-	var close := UiKit.button(tr("CLOSE"), UiKit.SURFACE_STRONG)
-	close.pressed.connect(func() -> void: _chat_panel.visible = false)
-	v.add_child(close)
+	# Recent messages.
+	v.add_child(UiKit.label(tr("CHAT_RECENT"), 22, UiKit.MUTED, HORIZONTAL_ALIGNMENT_LEFT))
+	_chat_history = UiKit.vbox(4)
+	_chat_history.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(_chat_history)
+	v.add_child(UiKit.label(tr("MUTE_HINT"), 20, UiKit.MUTED))
 
 
 func _build_result_panel() -> void:
@@ -613,6 +717,13 @@ func _make_overlay(min_size: Vector2) -> Panel:
 	p.custom_minimum_size = min_size
 	add_child(p)
 	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	p.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	p.visibility_changed.connect(func() -> void:
+		if p.visible:
+			p.reset_size()
+			p.size = p.get_combined_minimum_size().max(min_size)
+			p.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			p.position = (size - p.size) / 2.0)
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for s in ["left", "right", "top", "bottom"]:
@@ -632,8 +743,14 @@ func _show_result(game_over: bool) -> void:
 	else:
 		_result_title.text = tr("YOU_WON_ROUND") if winner == me else tr("PLAYER_WON_ROUND") % _seat_name(winner)
 	var lines := []
-	for i in _view["seats"].size():
-		lines.append("%s — %d" % [_seat_name(i), int(_view["seats"][i]["score"])])
+	var places: Array = _view.get("places", [])
+	if game_over and places.size() == _view["seats"].size():
+		# Standings: 1st, 2nd, 3rd ...
+		for k in places.size():
+			lines.append("%s   %s" % [tr("PLACE_N") % (k + 1), _seat_name(int(places[k]))])
+	else:
+		for i in _view["seats"].size():
+			lines.append("%s — %d" % [_seat_name(i), int(_view["seats"][i]["score"])])
 	if not game_over:
 		lines.append("")
 		lines.append(tr("NEXT_ROUND_SOON"))
@@ -668,6 +785,8 @@ func _describe(e: Dictionary, v: Dictionary) -> void:
 			line = tr("LOG_CAUGHT") % [who, _seat_name(int(e["target"]))]
 		GameEvent.ROUND_STARTED:
 			line = tr("LOG_ROUND") % int(e["round"])
+		GameEvent.PLAYER_FINISHED:
+			line = tr("LOG_FINISHED") % [who, int(e["place"])]
 	if line != "":
 		_log_lines.append(line)
 		if _log_lines.size() > 3:
@@ -702,17 +821,138 @@ func _seat_of_key(key: String) -> int:
 
 func _on_chat(from: String, kind: String, id: int) -> void:
 	var seat := _seat_of_key(from)
-	var text: String = Protocol.EMOJIS[id] if kind == "emoji" else tr(Protocol.QUICK_CHAT[id])
+	var me := int(_view.get("you", -2))
 	AudioManager.play("chat")
+	var anchor: Rect2
 	if _seat_widgets.has(seat):
-		var l: Label = _seat_widgets[seat]["bubble"]
-		l.text = text
-		l.modulate.a = 1.0
-		var tw := l.create_tween()
-		tw.tween_interval(2.5)
-		tw.tween_property(l, "modulate:a", 0.0, 0.5)
-	elif seat == int(_view.get("you", -2)):
-		UiKit.toast(self, text, UiKit.PRIMARY)
+		anchor = (_seat_widgets[seat]["avatar"] as Control).get_global_rect()
+	elif seat == me:
+		# My own messages pop up just above my cards.
+		anchor = Rect2(Vector2(size.x / 2.0 - 40, size.y - 330), Vector2(80, 80))
+	else:
+		return
+	var who := tr("CHAT_YOU") if seat == me else _seat_name(seat)
+	if kind == "throw":
+		var emoji := id / Protocol.THROW_SEATS
+		var target := id % Protocol.THROW_SEATS
+		var target_rect := _seat_anchor(target)
+		if target_rect.size == Vector2.ZERO:
+			return
+		var target_node: Control = _seat_widgets[target]["avatar"] if _seat_widgets.has(target) else null
+		EmojiFx.throw(self, emoji, anchor.get_center(), target_rect.get_center(), target_node)
+		_add_history(who + " ➜ " + (tr("CHAT_YOU") if target == me else _seat_name(target)), null, emoji)
+		return
+	if kind == "emoji":
+		UiKit.pop_emoji(self, id, anchor)
+		_add_history(who, null, id)
+	else:
+		_pop_bubble(tr(Protocol.QUICK_CHAT[id]), anchor)
+		_add_history(who, tr(Protocol.QUICK_CHAT[id]), -1)
+
+
+## Speech bubble next to the player's avatar.
+func _pop_bubble(text: String, anchor: Rect2) -> void:
+	var p := PanelContainer.new()
+	var st := UiKit.style(Color("#fffaf0"), 26, 4, Color("#7a3cff"))
+	st.set_content_margin_all(16)
+	st.content_margin_left = 26
+	st.content_margin_right = 26
+	st.shadow_color = Color(0, 0, 0, 0.35)
+	st.shadow_size = 12
+	p.add_theme_stylebox_override("panel", st)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := UiKit.label(text, 30, Color("#22184a"))
+	p.add_child(l)
+	add_child(p)
+	p.reset_size()
+	var sz := p.get_combined_minimum_size()
+	var pos := Vector2(anchor.get_center().x - sz.x / 2.0, anchor.position.y - sz.y - 6)
+	pos.x = clampf(pos.x, 20, size.x - sz.x - 20)
+	pos.y = maxf(pos.y, 20)
+	p.position = pos
+	p.pivot_offset = Vector2(sz.x / 2.0, sz.y)
+	p.scale = Vector2(0.2, 0.2)
+	var tw := p.create_tween()
+	tw.tween_property(p, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(2.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
+
+func _add_history(who: String, text: Variant, emoji: int) -> void:
+	var row := UiKit.hbox(10)
+	row.add_child(UiKit.label(who + ":", 24, UiKit.ACCENT, HORIZONTAL_ALIGNMENT_LEFT))
+	if emoji >= 0:
+		var t := TextureRect.new()
+		t.texture = UiKit.emoji_texture(emoji)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		t.custom_minimum_size = Vector2(40, 40)
+		row.add_child(t)
+	else:
+		row.add_child(UiKit.label(str(text), 24, UiKit.TEXT, HORIZONTAL_ALIGNMENT_LEFT))
+	_chat_history.add_child(row)
+	while _chat_history.get_child_count() > 4:
+		var old := _chat_history.get_child(0)
+		_chat_history.remove_child(old)
+		old.queue_free()
+
+
+func _seat_anchor(seat: int) -> Rect2:
+	if _seat_widgets.has(seat):
+		return (_seat_widgets[seat]["avatar"] as Control).get_global_rect()
+	if seat == int(_view.get("you", -2)):
+		return Rect2(Vector2(size.x / 2.0 - 40, size.y - 330), Vector2(80, 80))
+	return Rect2()
+
+
+## Tapping a player's picture: throw an emoji at them, or mute them.
+func _open_react_menu(seat: int) -> void:
+	if _react_menu != null and is_instance_valid(_react_menu):
+		_react_menu.queue_free()
+	var p := PanelContainer.new()
+	var st := UiKit.style(Color(0.08, 0.06, 0.2, 0.95), 28, 3, UiKit.PRIMARY)
+	st.set_content_margin_all(12)
+	p.add_theme_stylebox_override("panel", st)
+	p.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	var v := UiKit.vbox(8)
+	p.add_child(v)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	v.add_child(grid)
+	for e in [EmojiFx.HEART, EmojiFx.LAUGH, EmojiFx.ANGRY, EmojiFx.FIRE, EmojiFx.THUMBS, EmojiFx.CRY, EmojiFx.PARTY, EmojiFx.TONGUE]:
+		var b := UiKit.emoji_button(e, 76)
+		var em: int = e
+		b.pressed.connect(func() -> void:
+			Net.send_chat("throw", em * Protocol.THROW_SEATS + seat)
+			p.queue_free())
+		grid.add_child(b)
+	var muted := Net.muted.has(str(_view["seats"][seat].get("key", "")))
+	var mute := UiKit.button(tr("PLAYER_UNMUTE") if muted else tr("PLAYER_MUTE"), UiKit.SURFACE_STRONG)
+	mute.custom_minimum_size.y = 56
+	mute.add_theme_font_size_override("font_size", 22)
+	mute.pressed.connect(func() -> void:
+		_toggle_mute(seat)
+		p.queue_free())
+	v.add_child(mute)
+	add_child(p)
+	_react_menu = p
+	p.reset_size()
+	var a := _seat_anchor(seat)
+	var sz := p.get_combined_minimum_size()
+	var pos := Vector2(a.get_center().x - sz.x / 2.0, a.end.y + 10)
+	pos.x = clampf(pos.x, 20, size.x - sz.x - 20)
+	pos.y = clampf(pos.y, 20, size.y - sz.y - 20)
+	p.position = pos
+	p.pivot_offset = Vector2(sz.x / 2.0, 0)
+	p.scale = Vector2(0.3, 0.3)
+	p.create_tween().tween_property(p, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# Closes by itself if not used.
+	get_tree().create_timer(5.0).timeout.connect(func() -> void:
+		if is_instance_valid(p):
+			p.queue_free())
 
 
 func _toggle_mute(seat: int) -> void:

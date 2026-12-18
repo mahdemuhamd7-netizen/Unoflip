@@ -43,7 +43,7 @@ func parse(args: PackedStringArray) -> void:
 			"grace": grace_seconds = v.to_float()
 			"turn": turn_seconds = v.to_float()
 			"quick-wait": quick_wait_seconds = v.to_float()
-			"quick-size": quick_room_size = clampi(v.to_int(), 2, 10)
+			"quick-size": quick_room_size = clampi(v.to_int(), 2, 5)
 			"round-pause": round_pause_seconds = v.to_float()
 			"bot-delay": bot_delay_seconds = v.to_float()
 			"empty-ttl": empty_room_ttl = v.to_float()

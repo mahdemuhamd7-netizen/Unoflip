@@ -327,7 +327,7 @@ func _create_room(s: ServerSession, d: Dictionary) -> String:
 	var room := _new_room()
 	var rn := Protocol.clean_name(d.get("name", ""), Protocol.MAX_ROOM_NAME_LENGTH)
 	room.room_name = rn if rn != "" else "%s's room" % s.name
-	room.max_players = clampi(int(d.get("max_players", 4)), 2, 10)
+	room.max_players = clampi(int(d.get("max_players", 4)), 2, 5)
 	room.is_public = bool(d.get("public", false))
 	return room.add_member(s)
 

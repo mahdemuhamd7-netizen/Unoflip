@@ -9,6 +9,7 @@ const P := GameState.Phase
 
 var e: RulesEngine
 var s: GameState
+var _classic := false # classic rounds to a target score instead of places
 
 
 ## Fresh match with every card back in the draw pile, so a test can build
@@ -18,7 +19,10 @@ func _setup(players: int = 3, side: int = L) -> void:
 	var names := []
 	for i in players:
 		names.append("P%d" % i)
-	e.new_match(names, 1234)
+	var r := RuleSet.new()
+	r.play_for_places = not _classic
+	_classic = false
+	e.new_match(names, 1234, r)
 	s = e.state
 	s.draw_pile.clear()
 	s.discard_pile.clear()
@@ -74,7 +78,7 @@ func _has_event(events: Array, type: String) -> bool:
 # --- setup -----------------------------------------------------------------
 
 func test_initial_deal() -> void:
-	for n in [2, 4, 10]:
+	for n in [2, 4, 5]:
 		var eng := RulesEngine.new()
 		var names := []
 		for i in n:
@@ -456,6 +460,7 @@ func test_cannot_call_with_many_cards() -> void:
 # --- round end and scoring ------------------------------------------------------
 
 func test_round_scoring() -> void:
+	_classic = true
 	_setup(3)
 	_top(_take(K.NUMBER, C.RED, 3))
 	var last := _take(K.NUMBER, C.RED, 9)
@@ -471,6 +476,7 @@ func test_round_scoring() -> void:
 
 
 func test_last_card_draw_still_applies() -> void:
+	_classic = true
 	_setup(3)
 	_top(_take(K.NUMBER, C.RED, 3))
 	var d1 := _take(K.DRAW_ONE, C.RED)
@@ -485,6 +491,7 @@ func test_last_card_draw_still_applies() -> void:
 
 
 func test_game_over_and_next_round() -> void:
+	_classic = true
 	_setup(2)
 	s.players[0].score = 495
 	_top(_take(K.NUMBER, C.RED, 3))
@@ -499,6 +506,7 @@ func test_game_over_and_next_round() -> void:
 
 
 func test_next_round_rotates_dealer() -> void:
+	_classic = true
 	_setup(3)
 	_top(_take(K.NUMBER, C.RED, 3))
 	var last := _take(K.NUMBER, C.RED, 9)
@@ -512,6 +520,68 @@ func test_next_round_rotates_dealer() -> void:
 	assert_eq(s.round_number, 2)
 	assert_eq(s.side, L, "new round starts light")
 	assert_eq(s.players[0].score, 7, "score kept")
+
+
+# --- playing on for places ---------------------------------------------------
+
+func test_first_out_takes_first_place_and_others_play_on() -> void:
+	_setup(4)
+	_top(_take(K.NUMBER, C.RED, 3))
+	var last := _take(K.NUMBER, C.RED, 9)
+	_give(0, [last])
+	s.players[0].called_last_card = true
+	for p in [1, 2, 3]:
+		_give(p, [_take(K.NUMBER, C.BLUE, p), _take(K.NUMBER, C.GREEN, p)])
+	var events := _ok(GameAction.play(0, last))
+	assert_true(_has_event(events, GameEvent.PLAYER_FINISHED), "finished event")
+	assert_eq(s.places, [0] as Array[int], "first place")
+	assert_eq(s.phase, P.AWAITING_PLAY, "the others play on")
+	assert_eq(s.current, 1)
+	# Turn order now skips the finished player.
+	s.direction = -1
+	assert_eq(s.next_index(1), 3, "seat 0 is skipped")
+
+
+func test_places_until_one_left() -> void:
+	_setup(3)
+	_top(_take(K.NUMBER, C.RED, 3))
+	var a := _take(K.NUMBER, C.RED, 9)
+	_give(0, [a])
+	s.players[0].called_last_card = true
+	var b := _take(K.NUMBER, C.RED, 8)
+	_give(1, [b])
+	s.players[1].called_last_card = true
+	_give(2, [_take(K.NUMBER, C.BLUE, 7), _take(K.NUMBER, C.BLUE, 5)])
+	_ok(GameAction.play(0, a))
+	assert_eq(s.current, 1)
+	var events := _ok(GameAction.play(1, b))
+	assert_eq(s.phase, P.GAME_OVER, "match over when one player is left")
+	assert_eq(s.places, [0, 1, 2] as Array[int], "1st, 2nd, last")
+	assert_eq(s.winner, 0)
+	assert_true(_has_event(events, GameEvent.GAME_OVER))
+	assert_eq(s.make_view(2)["places"], [0, 1, 2], "places in the view")
+
+
+func test_finished_players_skip_effects() -> void:
+	_setup(4)
+	_top(_take(K.NUMBER, C.RED, 3))
+	var skip := _take(K.SKIP, C.RED)
+	_give(0, [skip])
+	s.players[0].called_last_card = true
+	for p in [1, 2, 3]:
+		_give(p, [_take(K.NUMBER, C.BLUE, p), _take(K.NUMBER, C.GREEN, p)])
+	_ok(GameAction.play(0, skip))
+	assert_eq(s.current, 2, "last card's skip still works")
+	# Skip everyone played as a last card passes the turn on.
+	_setup(4, D)
+	_top(_take(K.NUMBER, C.PINK, 2))
+	var se := _take(K.SKIP_EVERYONE, C.PINK)
+	_give(0, [se])
+	s.players[0].called_last_card = true
+	for p in [1, 2, 3]:
+		_give(p, [_take(K.NUMBER, C.TEAL, p), _take(K.NUMBER, C.ORANGE, p)])
+	_ok(GameAction.play(0, se))
+	assert_eq(s.current, 1, "finished player does not keep the turn")
 
 
 # --- views, serialization -----------------------------------------------------

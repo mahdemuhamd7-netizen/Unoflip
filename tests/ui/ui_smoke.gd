@@ -185,6 +185,25 @@ func _run() -> void:
 				break
 		await _wait_s(0.5)
 	_check(tapped_ok, "found a card to double tap")
+	# Chat: panel, then an emoji and a phrase pop up on the table.
+	var table := get_tree().current_scene
+	(table.get("_chat_panel") as Control).visible = true
+	await _wait_s(0.4)
+	await _shot_now("9_chat_panel")
+	(table.get("_chat_panel") as Control).visible = false
+	var keys: Array = []
+	for st in Net.view["seats"]:
+		keys.append(str(st.get("key", "")))
+	table.call("_on_chat", keys[(me + 1) % keys.size()], "emoji", 1)
+	table.call("_on_chat", keys[(me + 2) % keys.size()], "quick", 9)
+	table.call("_on_chat", keys[me], "emoji", 11)
+	await _wait_s(0.6)
+	await _shot_now("10_chat_pops")
+	table.call("_on_chat", keys[(me + 1) % keys.size()], "throw", EmojiFx.PARTY * Protocol.THROW_SEATS + me)
+	table.call("_on_chat", keys[me], "throw", EmojiFx.HEART * Protocol.THROW_SEATS + (me + 2) % keys.size())
+	table.call("_open_react_menu", (me + 3) % keys.size())
+	await _wait_s(0.75)
+	await _shot_now("11_emoji_thrown")
 	for i in 30:
 		for a in Net.view.get("legal", []):
 			if a["type"] in [GameAction.PLAY, GameAction.DRAW, GameAction.CHOOSE_COLOR, GameAction.PASS]:

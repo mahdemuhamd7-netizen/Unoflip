@@ -64,7 +64,7 @@ func _ready() -> void:
 	_chat_row = UiKit.hbox(10)
 	_chat_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in Protocol.EMOJIS.size():
-		var b := UiKit.button(Protocol.EMOJIS[i], UiKit.SURFACE_STRONG, 84)
+		var b := UiKit.emoji_button(i, 80)
 		var id := i
 		b.pressed.connect(func() -> void: Net.send_chat("emoji", id))
 		_chat_row.add_child(b)
@@ -195,7 +195,11 @@ func _on_chat(from: String, kind: String, id: int) -> void:
 	var l: Label = _bubbles.get(from)
 	if l == null:
 		return
-	l.text = Protocol.EMOJIS[id] if kind == "emoji" else tr(Protocol.QUICK_CHAT[id])
+	if kind == "emoji":
+		AudioManager.play("chat")
+		UiKit.pop_emoji(self, id, l.get_global_rect().grow(30))
+		return
+	l.text = tr(Protocol.QUICK_CHAT[id])
 	var tw := l.create_tween()
 	l.modulate.a = 1.0
 	tw.tween_interval(2.5)

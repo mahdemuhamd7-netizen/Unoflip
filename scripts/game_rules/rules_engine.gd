@@ -219,6 +219,14 @@ func _play(p: int, card_id: int, chosen_color: int) -> String:
 		_emit(GameEvent.LAST_CARD_VULNERABLE, {"player": p})
 
 	if hand_left == 0:
+		if rules.play_for_places and state.active_count() > 2:
+			# Takes a place; the card still works and the rest play on.
+			state.places.append(p)
+			if state.winner == GameState.NO_PLAYER:
+				state.winner = p
+			_emit(GameEvent.PLAYER_FINISHED, {"player": p, "place": state.places.size()})
+			_resolve_effect(p, face)
+			return ""
 		_resolve_final_card(p, face)
 		_end_round(p)
 		return ""
@@ -326,7 +334,7 @@ func _resolve_effect(p: int, face: CardFace) -> void:
 		K.REVERSE:
 			state.direction = -state.direction
 			_emit(GameEvent.DIRECTION_CHANGED, {"direction": state.direction})
-			if state.player_count() == 2:
+			if state.active_count() == 2:
 				# With two players Reverse works like Skip.
 				_skip_event(state.next_index(state.current))
 				_advance(2)
@@ -382,6 +390,8 @@ func _skip_event(victim: int) -> void:
 
 func _advance(steps: int) -> void:
 	state.current = state.next_index(state.current, steps)
+	if state.is_finished(state.current):
+		state.current = state.next_index(state.current, 1)
 	state.phase = P.AWAITING_PLAY
 	_emit(GameEvent.TURN_CHANGED, {"player": state.current})
 
@@ -460,6 +470,7 @@ func _start_round(rotate_dealer: bool) -> void:
 	state.side = CardDefs.Side.LIGHT
 	state.direction = 1
 	state.winner = GameState.NO_PLAYER
+	state.places.clear()
 	state.drawn_card_id = GameState.NO_CARD
 	state.vulnerable_player = GameState.NO_PLAYER
 	state.color_chooser = GameState.NO_PLAYER
@@ -528,7 +539,16 @@ func round_points(winner: int) -> int:
 	return total
 
 
-func _end_round(winner: int) -> void:
+func _end_round(last_out: int) -> void:
+	var winner := last_out
+	if rules.play_for_places:
+		# last_out takes the next place; whoever still holds cards is last.
+		state.places.append(last_out)
+		for i in state.player_count():
+			if not state.places.has(i):
+				state.places.append(i)
+		winner = state.places[0]
+		_emit(GameEvent.PLAYER_FINISHED, {"player": last_out, "place": state.places.size() - 1})
 	var pts := round_points(winner)
 	state.players[winner].score += pts
 	state.winner = winner
@@ -537,10 +557,10 @@ func _end_round(winner: int) -> void:
 	var scores := []
 	for ps in state.players:
 		scores.append(ps.score)
-	_emit(GameEvent.ROUND_OVER, {"winner": winner, "points": pts, "scores": scores})
-	if state.players[winner].score >= rules.target_score:
+	_emit(GameEvent.ROUND_OVER, {"winner": winner, "points": pts, "scores": scores, "places": state.places.duplicate()})
+	if rules.play_for_places or state.players[winner].score >= rules.target_score:
 		state.phase = P.GAME_OVER
-		_emit(GameEvent.GAME_OVER, {"winner": winner, "scores": scores})
+		_emit(GameEvent.GAME_OVER, {"winner": winner, "scores": scores, "places": state.places.duplicate()})
 	else:
 		state.phase = P.ROUND_OVER
 

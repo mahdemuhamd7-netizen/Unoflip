@@ -71,7 +71,7 @@ func _ready() -> void:
 
 
 func _set_count(n: int) -> void:
-	_opponents = clampi(n, 1, 5)
+	_opponents = clampi(n, 1, 4)
 	_count_label.text = str(_opponents)
 
 

@@ -195,7 +195,7 @@ func _build_create_dialog() -> void:
 	row.add_child(UiKit.spacer())
 	_max_spin = SpinBox.new()
 	_max_spin.min_value = 2
-	_max_spin.max_value = 10
+	_max_spin.max_value = 5
 	_max_spin.value = 4
 	_max_spin.custom_minimum_size = Vector2(200, 70)
 	row.add_child(_max_spin)

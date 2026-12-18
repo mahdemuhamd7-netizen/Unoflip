@@ -184,3 +184,42 @@ static func toast(root: Control, text: String, color: Color = BAD) -> void:
 	tw.tween_interval(2.2)
 	tw.tween_property(p, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(p.queue_free)
+
+
+# --- Chat emoji -------------------------------------------------------------
+
+static var _emoji_cache := {}
+
+
+static func emoji_texture(id: int) -> Texture2D:
+	if not _emoji_cache.has(id):
+		var path := "res://assets/ui/emoji/e%d.png" % id
+		_emoji_cache[id] = load(path) if ResourceLoader.exists(path) else null
+	return _emoji_cache[id]
+
+
+## A round button showing one of the game's colour emoji; grows when pressed.
+static func emoji_button(id: int, px: float = 92.0) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(px, px)
+	b.icon = emoji_texture(id)
+	b.expand_icon = true
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_stylebox_override("normal", style(Color(1, 1, 1, 0.06), int(px / 2.0), 0))
+	b.add_theme_stylebox_override("hover", style(Color(1, 1, 1, 0.16), int(px / 2.0), 0))
+	b.add_theme_stylebox_override("pressed", style(Color(1, 1, 1, 0.24), int(px / 2.0), 0))
+	for k in ["normal", "hover", "pressed"]:
+		(b.get_theme_stylebox(k) as StyleBoxFlat).set_content_margin_all(px * 0.1)
+	b.pivot_offset = Vector2(px, px) / 2.0
+	b.button_down.connect(func() -> void:
+		b.create_tween().tween_property(b, "scale", Vector2(1.18, 1.18), 0.08))
+	b.button_up.connect(func() -> void:
+		b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	return b
+
+
+## A big colour emoji bursts out of the player's avatar with its own
+## reaction (tears, hearts, sparks, confetti ...).
+static func pop_emoji(parent: Control, id: int, anchor: Rect2) -> void:
+	EmojiFx.pop(parent, id, anchor.get_center())

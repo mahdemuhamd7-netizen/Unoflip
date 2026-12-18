@@ -62,8 +62,11 @@ const ERR_REPLACED := "NET_ERR_REPLACED" # same account connected elsewhere
 const QUICK_CHAT: Array[String] = [
 	"CHAT_HELLO", "CHAT_GOOD_LUCK", "CHAT_NICE", "CHAT_HURRY",
 	"CHAT_OOPS", "CHAT_THANKS", "CHAT_WELL_PLAYED", "CHAT_REMATCH",
+	"CHAT_HAHA", "CHAT_WAIT", "CHAT_WATCH_OUT", "CHAT_LUCKY",
 ]
-const EMOJIS: Array[String] = ["😀", "😂", "😎", "😮", "😡", "😭", "👍", "🔥", "🎉", "🙏"]
+## Text fallbacks; the game shows its own colour pictures
+## (assets/ui/emoji/e<N>.png) for these ids.
+const EMOJIS: Array[String] = ["😀", "😂", "😎", "😮", "😡", "😭", "😜", "😍", "👍", "🔥", "🎉", "❤"]
 
 
 static func encode(msg: Dictionary) -> String:
@@ -103,4 +106,9 @@ static func valid_chat(kind: String, id: int) -> bool:
 		return id >= 0 and id < QUICK_CHAT.size()
 	if kind == "emoji":
 		return id >= 0 and id < EMOJIS.size()
+	if kind == "throw": # id = emoji * THROW_SEATS + target seat
+		return id >= 0 and id < EMOJIS.size() * THROW_SEATS
 	return false
+
+
+const THROW_SEATS := 8

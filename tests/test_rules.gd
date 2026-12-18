@@ -555,3 +555,9 @@ func test_serialization_round_trip() -> void:
 	var a1: Array[Dictionary] = eng.legal_actions(eng.state.current)
 	var a2: Array[Dictionary] = eng2.legal_actions(eng2.state.current)
 	assert_eq(a1.size(), a2.size(), "same legal actions")
+
+
+func test_names_are_sanitized() -> void:
+	var spoof := "Ali" + String.chr(0x202E) + String.chr(0x200B) + "\n"
+	assert_eq(Protocol.clean_name(spoof, 20), "Ali", "invisible/control characters removed")
+	assert_eq(Protocol.clean_name("x".repeat(50), 20).length(), 20, "length capped")

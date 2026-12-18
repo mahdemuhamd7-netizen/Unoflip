@@ -86,7 +86,13 @@ static func decode(text: String, max_len: int = 0) -> Dictionary:
 
 
 static func clean_name(raw: Variant, max_len: int) -> String:
-	var s := str(raw).strip_edges().strip_escapes()
+	var s := str(raw).strip_escapes()
+	# Remove invisible direction overrides / zero-width characters that can
+	# disguise a name (e.g. make it look like another player's).
+	for cp in [0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+			0x2066, 0x2067, 0x2068, 0x2069, 0xFEFF]:
+		s = s.replace(String.chr(cp), "")
+	s = s.strip_edges()
 	if s.length() > max_len:
 		s = s.substr(0, max_len)
 	return s

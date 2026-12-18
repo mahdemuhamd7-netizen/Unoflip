@@ -2,4 +2,11 @@
 	# Caddy obtains and renews the TLS certificate automatically and passes
 	# WebSocket upgrades straight through to the game server.
 	reverse_proxy flipside:8910
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
 }

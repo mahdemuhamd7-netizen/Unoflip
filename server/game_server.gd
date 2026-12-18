@@ -260,7 +260,9 @@ func _on_text(c: Conn, text: String) -> void:
 		Protocol.MUTE:
 			var target := str(d.get("key", ""))
 			if bool(d.get("muted", true)):
-				s.muted[target] = true
+				# Bounded: a client can't grow server memory with endless mutes.
+				if s.muted.size() < 64 and target.length() <= 64:
+					s.muted[target] = true
 			else:
 				s.muted.erase(target)
 		_:

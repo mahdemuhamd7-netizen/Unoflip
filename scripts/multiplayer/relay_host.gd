@@ -18,6 +18,11 @@ var _remotes := {} # cid -> {"conn": Conn, "key": PackedByteArray}
 var _listing_at := -100.0
 var _last_room: Dictionary = {}
 var _listed := false
+## Limits against flooding through the public broker (anyone can publish).
+const MAX_REMOTES := 24
+const MAX_HANDSHAKES_PER_SECOND := 8
+var _hs_window := 0.0
+var _hs_count := 0
 
 
 func _init(p_mq: MqttLink) -> void:
@@ -108,6 +113,8 @@ func on_mq(topic: String, text: String) -> void:
 	var cid := str(d.get("c", ""))
 	if cid == "" or cid.length() > 80:
 		return
+	if (d.has("hi") or d.has("k")) and not _handshake_allowed():
+		return
 	if d.has("hi"):
 		if _pub_pem != "":
 			_down(cid, {"pk": _pub_pem})
@@ -116,6 +123,8 @@ func on_mq(topic: String, text: String) -> void:
 			return
 		var key := RelayCrypto.rsa_decrypt(_rsa, Marshalls.base64_to_raw(str(d["k"])))
 		if key.size() != 32:
+			return
+		if not _remotes.has(cid) and _remotes.size() >= MAX_REMOTES:
 			return
 		if _remotes.has(cid):
 			_drop_remote(cid)
@@ -132,6 +141,15 @@ func on_mq(topic: String, text: String) -> void:
 			server.relay_receive(r["conn"], plain)
 	elif d.has("bye"):
 		_drop_remote(cid)
+
+
+func _handshake_allowed() -> bool:
+	var t := now()
+	if t - _hs_window >= 1.0:
+		_hs_window = t
+		_hs_count = 0
+	_hs_count += 1
+	return _hs_count <= MAX_HANDSHAKES_PER_SECOND
 
 
 func _send_encrypted(text: String, cid: String, key: PackedByteArray) -> void:

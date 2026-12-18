@@ -1,0 +1,135 @@
+Godot Engine v4.5.1.stable.official.f62fdbde1 - https://godotengine.org
+
+    [host_full_match_3] state 1 t=278
+    [host_full_match_3] state 2 t=6074
+    [p1_full_match_3] state 1 t=6088
+    [p1_full_match_3] state 2 t=10131
+    [p2_full_match_3] state 1 t=10139
+    [p2_full_match_3] state 2 t=11104
+        relay match: 218 events
+    [host_full_match_3] left closed
+    [p1_full_match_3] left closed
+    [p2_full_match_3] left closed
+    [host_full_match_3] state 0 t=27512
+    [p1_full_match_3] state 0 t=27513
+    [p2_full_match_3] state 0 t=27513
+  ok    full_match_3 (27.5s)
+    [host_illegal_and_private] state 1 t=28582
+    [host_illegal_and_private] state 2 t=29341
+    [p1_illegal_and_private] state 1 t=29355
+    [p1_illegal_and_private] state 2 t=30114
+    [p2_illegal_and_private] state 1 t=30121
+    [p2_illegal_and_private] state 2 t=30880
+    [host_illegal_and_private] left closed
+    [p1_illegal_and_private] left closed
+    [p2_illegal_and_private] left closed
+    [host_illegal_and_private] state 0 t=41651
+    [p1_illegal_and_private] state 0 t=41651
+    [p2_illegal_and_private] state 0 t=41651
+  ok    illegal_and_private (14.1s)
+    [host_client_reconnects] state 1 t=41955
+    [host_client_reconnects] state 2 t=42713
+    [p1_client_reconnects] state 1 t=42727
+    [p1_client_reconnects] state 2 t=43493
+    [p2_client_reconnects] state 1 t=43500
+    [p2_client_reconnects] state 2 t=44301
+    [p2_client_reconnects] state 3 t=45866
+    [p2_client_reconnects] state 2 t=48544
+[server] conns=3 sessions=3 rooms=1 accounts=9
+    [host_client_reconnects] left closed
+    [p1_client_reconnects] left closed
+    [p2_client_reconnects] left closed
+    [host_client_reconnects] state 0 t=79725
+    [p1_client_reconnects] state 0 t=79725
+    [p2_client_reconnects] state 0 t=79725
+  ok    client_reconnects (38.1s)
+    [host_host_leaves] state 1 t=80029
+    [host_host_leaves] state 2 t=82726
+[server] conns=1 sessions=1 rooms=1 accounts=10
+    [p1_host_leaves] state 1 t=82740
+    [p1_host_leaves] state 2 t=88405
+    [p2_host_leaves] state 1 t=88412
+    [p2_host_leaves] state 2 t=94615
+    [host_host_leaves] left closed
+    [p1_host_leaves] left closed
+    [p2_host_leaves] left closed
+    [host_host_leaves] state 0 t=96409
+    [p1_host_leaves] state 0 t=96409
+    [p2_host_leaves] state 0 t=96409
+  ok    host_leaves (16.7s)
+    [host_public_listing] state 1 t=96713
+    [host_public_listing] state 2 t=103254
+[server] conns=1 sessions=1 rooms=1 accounts=13
+    [p1_public_listing] state 1 t=103268
+    [p1_public_listing] state 2 t=109181
+    [private_host] state 1 t=110409
+    [private_host] state 2 t=116177
+[server] conns=1 sessions=1 rooms=1 accounts=15
+    [finder] state 1 t=116191
+    [finder] state 2 t=122318
+    [lost] state 1 t=124851
+    [lost] state 2 t=130302
+    [lost] error NET_ERR_ROOM_NOT_FOUND (join_room)
+    [host_public_listing] left closed
+    [private_host] left closed
+    [p1_public_listing] left closed
+    [finder] left closed
+    [host_public_listing] state 0 t=139713
+    [p1_public_listing] state 0 t=139714
+    [private_host] state 0 t=139714
+    [finder] state 0 t=139714
+    [lost] state 0 t=139714
+  ok    public_listing (43.3s)
+    [qa] state 1 t=140017
+    [qa] state 2 t=140776
+    [qb] state 1 t=140783
+    [qb] state 2 t=141542
+    [qc] state 1 t=141549
+    [qc] state 2 t=142308
+[server] conns=1 sessions=1 rooms=1 accounts=16
+[server] conns=1 sessions=1 rooms=1 accounts=16
+[server] conns=1 sessions=1 rooms=1 accounts=16
+    [qc] left closed
+    [qa] left closed
+    [qb] left closed
+    [qa] state 0 t=159545
+    [qb] state 0 t=159546
+    [qc] state 0 t=159546
+  ok    quick_match_meets (19.8s)
+    [host_chat_and_kick] state 1 t=159849
+    [host_chat_and_kick] state 2 t=160608
+[server] conns=1 sessions=1 rooms=1 accounts=19
+    [p1_chat_and_kick] state 1 t=160622
+    [p1_chat_and_kick] state 2 t=161381
+    [p2_chat_and_kick] state 1 t=161388
+    [p2_chat_and_kick] state 2 t=162155
+    [p2_chat_and_kick] left kicked
+    [host_chat_and_kick] left closed
+    [p1_chat_and_kick] left closed
+    [host_chat_and_kick] state 0 t=164251
+    [p1_chat_and_kick] state 0 t=164251
+    [p2_chat_and_kick] state 0 t=164252
+  ok    chat_and_kick (4.7s)
+[server] conns=1 sessions=1 rooms=1 accounts=22
+        offline vs AI: 523 events, winner seat 2
+  ok    offline_vs_ai (5.0s)
+    [host_phone_paused] state 1 t=169537
+    [host_phone_paused] state 2 t=170296
+[server] conns=1 sessions=1 rooms=1 accounts=23
+    [p1_phone_paused] state 1 t=170309
+    [p1_phone_paused] state 2 t=171068
+    [p2_phone_paused] state 1 t=171076
+    [p2_phone_paused] state 2 t=171848
+    [host_phone_paused] left closed
+    [p1_phone_paused] left closed
+    [p2_phone_paused] left closed
+    [host_phone_paused] state 0 t=220093
+    [p1_phone_paused] state 0 t=220093
+    [p2_phone_paused] state 0 t=220093
+  ok    phone_paused (50.9s)
+
+0 failures
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2514)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:795)
